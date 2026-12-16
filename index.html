@@ -1,1 +1,3770 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>SKY ACE 2026：星際單字空戰（初階多益完整收藏版）</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: #030714;
+      font-family: 'Plus Jakarta Sans', 'Noto Sans TC', sans-serif;
+      color: #f8fafc;
+      touch-action: none;
+    }
+    input, textarea {
+      user-select: text;
+      -webkit-user-select: text;
+    }
+    .font-num {
+      font-family: 'Plus Jakarta Sans', 'Noto Sans TC', sans-serif;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.03em;
+    }
+    #game-shell {
+      position: relative;
+      width: 100%;
+      max-width: 540px;
+      height: 100dvh;
+      margin: 0 auto;
+      overflow: hidden;
+      background: #04091a;
+      box-shadow: 0 0 60px rgba(14, 165, 233, 0.25);
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    .glass-hud {
+      background: linear-gradient(135deg, rgba(10, 20, 44, 0.88), rgba(6, 12, 28, 0.92));
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(125, 211, 252, 0.25);
+    }
+    .quiz-panel-green {
+      background: linear-gradient(160deg, rgba(6, 42, 34, 0.95), rgba(4, 24, 22, 0.97));
+      border: 2px solid #34d399;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.8), 0 0 24px rgba(16, 185, 129, 0.35);
+    }
+    .quiz-panel-gold {
+      background: linear-gradient(160deg, rgba(48, 30, 8, 0.95), rgba(26, 16, 6, 0.97));
+      border: 2px solid #fbbf24;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.8), 0 0 24px rgba(245, 158, 11, 0.4);
+    }
+    .quiz-panel-boss {
+      background: linear-gradient(160deg, rgba(60, 12, 24, 0.96), rgba(32, 8, 16, 0.98));
+      border: 2px solid #fb7185;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.85), 0 0 28px rgba(244, 63, 94, 0.45);
+    }
+    .custom-scroll::-webkit-scrollbar {
+      width: 5px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(56, 189, 248, 0.45);
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body>
+  <div id="game-shell">
+    <canvas id="game-canvas"></canvas>
 
+    <!-- 頂部商業戰術 HUD -->
+    <div id="top-hud" class="absolute top-0 left-0 right-0 z-20 p-2 sm:p-2.5 flex flex-col gap-1.5 pointer-events-none">
+      <!-- 第一列：分數 | 關卡稱號 | 音效、單字本與自訂題庫設定 -->
+      <div class="flex items-center justify-between gap-1.5">
+        <div class="glass-hud rounded-xl px-2.5 py-1 flex flex-col justify-center shrink-0">
+          <span class="text-[9px] font-bold tracking-wider text-sky-400 uppercase leading-none">SCORE</span>
+          <span id="hud-score" class="font-num text-sm sm:text-base font-extrabold text-amber-300 leading-tight mt-0.5">000000</span>
+        </div>
+
+        <div class="glass-hud rounded-full px-2.5 py-1 flex flex-col items-center justify-center min-w-0 flex-1 max-w-[185px]">
+          <span id="hud-stage-badge" class="text-[11px] sm:text-xs font-extrabold text-sky-200 whitespace-nowrap truncate max-w-full">STAGE 01 / 10</span>
+          <span id="hud-combo-badge" class="text-[10px] font-bold text-amber-300 tracking-wide whitespace-nowrap">☆ TOEIC Cadet ☆</span>
+        </div>
+
+        <div class="flex items-center gap-1 pointer-events-auto shrink-0">
+          <button id="btn-mute" title="音效開關" class="glass-hud rounded-xl w-8 h-9 flex items-center justify-center text-sky-200 hover:text-white active:scale-95 transition">
+            <span id="mute-icon" class="text-sm">🔊</span>
+          </button>
+          <button id="btn-vocab-book" title="已學單字本" class="glass-hud rounded-xl px-2 h-9 flex items-center gap-1 text-xs font-extrabold text-sky-100 hover:border-sky-300 active:scale-95 transition">
+            <span>📖</span>
+            <span id="hud-vocab-count" class="bg-sky-500/35 border border-sky-400/50 text-sky-100 px-1.5 py-0.5 rounded-full text-[11px] font-num">0</span>
+          </button>
+          <button id="btn-open-deck-hud" title="自訂題庫設定" class="glass-hud rounded-xl w-9 h-9 flex items-center justify-center text-amber-300 hover:border-amber-300 active:scale-95 transition">
+            <span class="text-sm">⚙️</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 第二列：分段能量護盾條 ＋ 異常狀態 ＋ 機體階級 -->
+      <div class="glass-hud rounded-xl px-2.5 py-1.5 flex flex-col gap-1">
+        <div class="flex items-center gap-2">
+          <span class="text-[10px] font-extrabold text-emerald-300 tracking-wider shrink-0">SHIELD</span>
+          <div id="hud-shield-segments" class="flex-1 h-2.5 bg-slate-950/90 rounded-md overflow-hidden border border-slate-700/80 p-0.5 flex gap-0.5">
+            <div id="hud-shield-bar" class="h-full rounded-sm transition-all duration-150 bg-gradient-to-r from-emerald-500 via-teal-400 to-cyan-300" style="width: 100%;"></div>
+          </div>
+          <span id="hud-shield-text" class="font-num text-[11px] font-extrabold text-emerald-200 shrink-0">100%</span>
+        </div>
+        <div class="flex items-center justify-between text-[11px] gap-1">
+          <div class="flex items-center gap-1 min-w-0 truncate">
+            <span class="px-1.5 py-0.5 rounded bg-sky-500/20 border border-sky-400/40 text-sky-200 font-bold text-[10px] shrink-0" id="hud-bird-tier">I階</span>
+            <span class="text-slate-200 font-bold truncate" id="hud-bird-name">疾風麻雀號</span>
+          </div>
+          <span id="hud-gold-pool" class="text-amber-300 font-extrabold shrink-0 text-[11px]">💛 軌道炮彈匣: 0 字</span>
+        </div>
+        <!-- 中毒/燃燒異常狀態警報條 -->
+        <div id="hud-status-bar" class="hidden flex items-center justify-between px-2 py-0.5 rounded-lg text-[11px] font-extrabold">
+          <span id="hud-status-text">🧪 劇毒腐蝕中！快吃綠色修復膠囊淨化</span>
+          <span id="hud-status-timer" class="font-num">4.0s</span>
+        </div>
+      </div>
+
+      <!-- 第三列：首領獨立血條區 -->
+      <div id="boss-hud-container" class="hidden flex-col gap-1.5">
+        <div id="boss-hud-1" class="glass-hud rounded-xl px-2.5 py-1.5 border-rose-500/60 bg-rose-950/65">
+          <div class="flex items-center justify-between text-xs font-extrabold mb-1">
+            <span id="boss-name-1" class="text-rose-200 truncate flex items-center gap-1">👑 BOSS</span>
+            <span id="boss-hp-text-1" class="font-num text-rose-300 ml-2 shrink-0">100%</span>
+          </div>
+          <div class="w-full h-2.5 bg-slate-950/90 rounded-full overflow-hidden border border-rose-500/45 p-0.5">
+            <div id="boss-hp-bar-1" class="h-full rounded-full bg-gradient-to-r from-rose-600 via-orange-500 to-amber-300 transition-all duration-100" style="width: 100%;"></div>
+          </div>
+        </div>
+        <div id="boss-hud-2" class="hidden glass-hud rounded-xl px-2.5 py-1.5 border-purple-500/60 bg-purple-950/65">
+          <div class="flex items-center justify-between text-xs font-extrabold mb-1">
+            <span id="boss-name-2" class="text-purple-200 truncate">👺 暗影哥布林魔將</span>
+            <span id="boss-hp-text-2" class="font-num text-purple-300 ml-2 shrink-0">100%</span>
+          </div>
+          <div class="w-full h-2.5 bg-slate-950/90 rounded-full overflow-hidden border border-purple-500/45 p-0.5">
+            <div id="boss-hp-bar-2" class="h-full rounded-full bg-gradient-to-r from-purple-600 via-fuchsia-500 to-amber-300 transition-all duration-100" style="width: 100%;"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 單字試煉題目面板 -->
+    <div id="quiz-panel" class="hidden absolute left-2.5 right-2.5 z-30 rounded-2xl p-3 quiz-panel-green pointer-events-auto transition-all">
+      <div class="flex items-center justify-between gap-2 mb-1.5">
+        <span id="quiz-mode-badge" class="px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-emerald-500/25 border border-emerald-400/50 text-emerald-200">
+          💚 護盾修復＋狀態淨化試煉
+        </span>
+        <div class="flex items-center gap-2 shrink-0">
+          <span id="quiz-timer" class="font-num text-xs font-extrabold text-rose-300">12.0s</span>
+          <button id="btn-close-quiz" title="關閉試煉" class="w-7 h-7 rounded-full bg-slate-800/90 border border-slate-500/60 text-slate-200 hover:text-white flex items-center justify-center text-xs font-bold active:scale-90">✕</button>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-center gap-2.5 my-1 flex-wrap">
+        <span class="text-xs font-bold text-slate-300">中文詞義：</span>
+        <span id="quiz-zh-word" class="text-xl sm:text-2xl font-black text-amber-300 tracking-wide">蘋果</span>
+        <span id="quiz-pos" class="text-xs font-bold text-sky-300">(n.)</span>
+        <button id="btn-quiz-speak" class="px-3 py-1 rounded-xl bg-sky-500/25 border border-sky-400/60 text-sky-100 hover:bg-sky-500/40 active:scale-95 transition flex items-center gap-1 text-xs font-extrabold">
+          <span>🔊</span>
+          <span>發音</span>
+        </button>
+      </div>
+
+      <!-- 首領戰無提示拼寫空格槽 -->
+      <div id="quiz-letter-slots" class="hidden flex items-center justify-center gap-1.5 my-1.5 flex-wrap"></div>
+
+      <p id="quiz-instruction" class="text-center text-xs font-bold text-slate-200 bg-slate-950/60 rounded-xl py-1 px-2.5 border border-slate-700/70 mt-1">
+        🎯 聽發音看中文，點擊下方正確英文單字發射追蹤導彈！
+      </p>
+    </div>
+
+    <!-- 底部提示條 -->
+    <div id="quiz-bottom-hint" class="hidden absolute bottom-3 left-3 right-3 z-20 pointer-events-none flex justify-center">
+      <div class="glass-hud rounded-full px-4 py-1 text-xs font-extrabold text-amber-300 border-amber-400/50">
+        👆 直接點擊上方單字／能量星球發射追蹤導彈！
+      </div>
+    </div>
+
+    <!-- 橫幅公告 -->
+    <div id="stage-banner" class="hidden absolute inset-x-0 top-[34%] z-20 pointer-events-none flex flex-col items-center justify-center px-4">
+      <div class="glass-hud rounded-2xl px-6 py-3 border-amber-400/60 text-center shadow-2xl">
+        <div id="banner-sub" class="text-xs font-extrabold tracking-widest text-amber-300 uppercase">WARNING • BOSS APPROACHING</div>
+        <div id="banner-title" class="text-xl sm:text-2xl font-black text-white mt-0.5">第 1 關：深淵紫蝠史萊姆王</div>
+      </div>
+    </div>
+
+    <!-- 開場標題畫面 -->
+    <div id="start-overlay" class="absolute inset-0 z-40 flex flex-col items-center justify-between p-5 bg-gradient-to-b from-slate-950/75 via-slate-950/65 to-slate-950/92 backdrop-blur-[2px]">
+      <div class="w-full flex justify-between items-center pt-1 gap-2">
+        <span class="px-3 py-1 rounded-full bg-sky-500/20 border border-sky-400/40 text-sky-200 text-xs font-extrabold">2.5D 商業光影重製版</span>
+        <button id="btn-open-deck-start" class="px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-200 text-xs font-extrabold hover:bg-amber-500/30 active:scale-95 transition flex items-center gap-1">
+          <span>⚙️</span>
+          <span id="start-deck-label">題庫：初階多益 TOEIC</span>
+        </button>
+      </div>
+
+      <div class="flex flex-col items-center text-center my-auto max-w-sm">
+        <div class="px-4 py-1 rounded-full bg-gradient-to-r from-amber-500/25 via-yellow-400/25 to-amber-500/25 border border-amber-400/60 text-amber-300 text-xs font-black tracking-widest mb-2">
+          SKY ACE 2026 • TOEIC EDITION
+        </div>
+        <h1 class="text-3xl sm:text-4xl font-black tracking-tight text-transparent bg-clip-text bg-gradient-to-b from-white via-sky-100 to-sky-400 drop-shadow">
+          星際單字空戰
+        </h1>
+        <p class="text-xs sm:text-sm text-slate-300 mt-2 leading-relaxed font-medium">
+          邊玩邊背「初階多益核心商務單字」，駕馭五階神鳥機甲擊潰十大巨獸！
+        </p>
+
+        <div class="w-full glass-hud rounded-2xl p-3.5 mt-4 text-left space-y-2 text-xs">
+          <div class="flex items-start gap-2">
+            <span class="text-base leading-none">💚</span>
+            <span class="text-slate-200"><strong class="text-emerald-300">綠色修復膠囊</strong>：三選一答對大幅回血，並<strong class="text-emerald-200">立即淨化中毒／燃燒狀態</strong>。</span>
+          </div>
+          <div class="flex items-start gap-2">
+            <span class="text-base leading-none">💛</span>
+            <span class="text-slate-200"><strong class="text-amber-300">金色軌道炮核心</strong>：普攻對首領僅 10% 傷害！必須靠金色拼字召喚<strong class="text-amber-200">五道金色軌道炮</strong>破甲轟殺。</span>
+          </div>
+          <div class="flex items-start gap-2">
+            <span class="text-base leading-none">👑</span>
+            <span class="text-slate-200"><strong class="text-rose-300">首領無提示考驗</strong>：首領戰每隔 14 秒考驗剛學過的金色單字，拼錯首領將回滿血並空投複習膠囊！</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="w-full max-w-xs flex flex-col gap-2.5">
+        <button id="btn-start-game" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-sky-500 via-blue-500 to-indigo-500 hover:from-sky-400 hover:to-indigo-400 text-white font-black text-base tracking-wider shadow-lg shadow-sky-500/35 border border-sky-300/60 active:scale-95 transition">
+          🚀 啟動神鳥機甲出擊
+        </button>
+        <button id="btn-open-deck-bottom" class="w-full py-2.5 rounded-2xl bg-slate-900/90 border border-amber-400/50 text-amber-200 font-extrabold text-xs hover:bg-slate-800 active:scale-95 transition">
+          📚 自訂／切換單字題庫中心（Excel 貼上匯入）
+        </button>
+      </div>
+    </div>
+
+    <!-- 自訂單字題庫中心 Modal -->
+    <div id="deck-modal" class="hidden absolute inset-0 z-50 flex flex-col items-center justify-center p-3.5 bg-slate-950/90 backdrop-blur-md">
+      <div class="w-full max-w-md max-h-[88dvh] glass-hud rounded-3xl p-4 flex flex-col border-amber-400/60">
+        <div class="flex items-center justify-between pb-2.5 border-b border-slate-700/80">
+          <div class="flex items-center gap-2">
+            <span class="text-lg">⚙️</span>
+            <div>
+              <h3 class="text-base font-black text-white leading-tight">自訂單字題庫中心</h3>
+              <p id="deck-stats-subtitle" class="text-[11px] text-amber-300 font-bold">目前題庫：480 字（綠補血 240 / 金軌道炮 240）</p>
+            </div>
+          </div>
+          <button id="btn-close-deck" class="w-8 h-8 rounded-full bg-slate-800 border border-slate-600 text-slate-200 hover:text-white font-bold">✕</button>
+        </div>
+
+        <!-- 分頁按鈕 -->
+        <div class="grid grid-cols-3 gap-1.5 mt-2.5 bg-slate-950/80 p-1 rounded-xl border border-slate-800">
+          <button id="tab-deck-presets" class="py-1.5 rounded-lg text-xs font-extrabold bg-sky-500/30 text-sky-100 border border-sky-400/50 transition">🎯 內建主題包</button>
+          <button id="tab-deck-import" class="py-1.5 rounded-lg text-xs font-extrabold text-slate-400 hover:text-white transition">📋 批次貼上/匯出</button>
+          <button id="tab-deck-manage" class="py-1.5 rounded-lg text-xs font-extrabold text-slate-400 hover:text-white transition">✏️ 單字管理</button>
+        </div>
+
+        <!-- 分頁 1：內建主題包 -->
+        <div id="pane-deck-presets" class="flex-1 overflow-y-auto custom-scroll mt-3 space-y-2.5 pr-1">
+          <div class="p-3 rounded-2xl bg-slate-900/90 border border-slate-700/80 flex items-center justify-between gap-2">
+            <div>
+              <div class="text-sm font-black text-amber-300">💼 初階多益 TOEIC 核心（預設 500 字）</div>
+              <p class="text-[11px] text-slate-300 mt-0.5">涵蓋辦公室、會議、合約、財務與商務高頻字彙。</p>
+            </div>
+            <button data-preset="toeic" class="btn-apply-preset px-3 py-2 rounded-xl bg-amber-500 text-slate-950 font-black text-xs shrink-0 active:scale-95">套用</button>
+          </div>
+
+          <div class="p-3 rounded-2xl bg-slate-900/90 border border-slate-700/80 flex items-center justify-between gap-2">
+            <div>
+              <div class="text-sm font-black text-emerald-300">🌱 兒童美語＆國小基礎高頻字</div>
+              <p class="text-[11px] text-slate-300 mt-0.5">水果、動物、顏色、學校與日常生活基礎必備單字。</p>
+            </div>
+            <button data-preset="kids" class="btn-apply-preset px-3 py-2 rounded-xl bg-emerald-500 text-slate-950 font-black text-xs shrink-0 active:scale-95">套用</button>
+          </div>
+
+          <div class="p-3 rounded-2xl bg-slate-900/90 border border-slate-700/80 flex items-center justify-between gap-2">
+            <div>
+              <div class="text-sm font-black text-sky-300">🎓 高中學測 4500 核心進階字</div>
+              <p class="text-[11px] text-slate-300 mt-0.5">精選大考高頻動詞、名詞與學術進階字彙。</p>
+            </div>
+            <button data-preset="gsat" class="btn-apply-preset px-3 py-2 rounded-xl bg-sky-500 text-slate-950 font-black text-xs shrink-0 active:scale-95">套用</button>
+          </div>
+        </div>
+
+        <!-- 分頁 2：批次貼上 / 匯出 -->
+        <div id="pane-deck-import" class="hidden flex-1 overflow-y-auto custom-scroll mt-3 flex flex-col gap-2 pr-1">
+          <div class="text-[11px] text-slate-300 bg-slate-900/80 p-2.5 rounded-xl border border-slate-700/70 leading-relaxed">
+            💡 可直接從 <strong>Excel / Google 試算表</strong>複製貼上（每行一字），支援格式：<br>
+            <code class="text-amber-300">budget, n., 預算</code> 或 <code class="text-amber-300">budget 預算</code>
+          </div>
+          <textarea id="deck-bulk-textarea" rows="6" placeholder="在此貼上單字清單，例如：&#10;apple, n., 蘋果&#10;contract, n., 合約&#10;schedule, n., 時間表" class="w-full rounded-xl bg-slate-950/90 border border-slate-600 p-2.5 text-xs text-white focus:outline-none focus:border-amber-400"></textarea>
+          <div id="deck-feedback-msg" class="hidden text-xs font-extrabold text-emerald-300 bg-emerald-950/80 border border-emerald-500/40 rounded-lg px-2.5 py-1.5"></div>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="btn-deck-append" class="py-2 rounded-xl bg-sky-500/25 border border-sky-400/60 text-sky-100 font-extrabold text-xs hover:bg-sky-500/35 active:scale-95">➕ 追加合併至現有</button>
+            <button id="btn-deck-replace" class="py-2 rounded-xl bg-amber-500 text-slate-950 font-black text-xs hover:bg-amber-400 active:scale-95">🔄 覆蓋啟用新題庫</button>
+          </div>
+          <button id="btn-deck-export" class="w-full py-2 rounded-xl bg-slate-800 border border-slate-600 text-slate-200 font-extrabold text-xs hover:text-white active:scale-95">
+            📤 匯出目前整份題庫至文字框（方便複製分享）
+          </button>
+        </div>
+
+        <!-- 分頁 3：單字明細管理 -->
+        <div id="pane-deck-manage" class="hidden flex-1 overflow-hidden mt-3 flex flex-col gap-2">
+          <div class="grid grid-cols-12 gap-1.5">
+            <input id="input-new-en" type="text" placeholder="英文 (如: budget)" class="col-span-5 rounded-xl bg-slate-950 border border-slate-600 px-2.5 py-1.5 text-xs text-white" />
+            <input id="input-new-pos" type="text" placeholder="詞性 (n.)" value="n." class="col-span-2 rounded-xl bg-slate-950 border border-slate-600 px-2 py-1.5 text-xs text-center text-sky-300" />
+            <input id="input-new-zh" type="text" placeholder="中文意思" class="col-span-3 rounded-xl bg-slate-950 border border-slate-600 px-2 py-1.5 text-xs text-white" />
+            <button id="btn-add-single-word" class="col-span-2 rounded-xl bg-emerald-500 text-slate-950 font-black text-xs active:scale-95">新增</button>
+          </div>
+          <div id="deck-word-list" class="flex-1 overflow-y-auto custom-scroll space-y-1.5 pr-1"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 次世代神鳥機體進化二選一視窗 -->
+    <div id="evolution-modal" class="hidden absolute inset-0 z-40 flex flex-col items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md">
+      <div class="w-full max-w-md glass-hud rounded-3xl p-4 sm:p-5 border-amber-400/60">
+        <div class="text-center mb-3">
+          <span class="px-3 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-300 text-xs font-extrabold">STAGE CLEAR • 機體進化突破</span>
+          <h2 id="evo-modal-title" class="text-xl font-black text-white mt-1.5">選擇次世代神鳥進化型態</h2>
+          <p class="text-xs text-slate-300 mt-0.5">解鎖全新分層羽翼裝甲、浮游僚機與高能武裝系統</p>
+        </div>
+        <div id="evo-cards-container" class="grid grid-cols-2 gap-3 my-3"></div>
+      </div>
+    </div>
+
+    <!-- 單字本 Modal -->
+    <div id="vocab-modal" class="hidden absolute inset-0 z-50 flex flex-col items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md">
+      <div class="w-full max-w-md max-h-[82dvh] glass-hud rounded-3xl p-4 flex flex-col border-sky-400/60">
+        <div class="flex items-center justify-between pb-2.5 border-b border-slate-700/80">
+          <div class="flex items-center gap-2">
+            <span class="text-lg">📖</span>
+            <h3 class="text-base font-black text-white">本局已捕獲單字本</h3>
+          </div>
+          <button id="btn-close-vocab" class="w-8 h-8 rounded-full bg-slate-800 border border-slate-600 text-slate-200 hover:text-white font-bold">✕</button>
+        </div>
+        <p class="text-xs text-slate-300 mt-2">點擊任一單字卡片即可重聽標準美式真人發音：</p>
+        <div id="vocab-list-container" class="flex-1 overflow-y-auto custom-scroll mt-2.5 space-y-2 pr-1"></div>
+      </div>
+    </div>
+
+    <!-- 結算畫面（通關 / 戰敗） -->
+    <div id="gameover-modal" class="hidden absolute inset-0 z-40 flex flex-col items-center justify-center p-5 bg-slate-950/88 backdrop-blur-md">
+      <div class="w-full max-w-sm glass-hud rounded-3xl p-5 text-center border-sky-400/60">
+        <div id="go-badge" class="inline-block px-3 py-1 rounded-full bg-rose-500/20 border border-rose-400/50 text-rose-300 text-xs font-extrabold mb-2">MISSION REPORT</div>
+        <h2 id="go-title" class="text-2xl font-black text-white">戰機護盾耗盡</h2>
+        <p id="go-subtitle" class="text-xs text-slate-300 mt-1">繼續練習英文單字，召喚金色軌道炮擊潰巨獸首領！</p>
+
+        <div class="grid grid-cols-2 gap-2.5 my-4">
+          <div class="bg-slate-900/80 rounded-2xl p-3 border border-slate-700/70">
+            <div class="text-[11px] text-slate-400 font-bold">最終總分</div>
+            <div id="go-score" class="font-num text-lg font-black text-amber-300 mt-0.5">0</div>
+          </div>
+          <div class="bg-slate-900/80 rounded-2xl p-3 border border-slate-700/70">
+            <div class="text-[11px] text-slate-400 font-bold">學會單字數</div>
+            <div id="go-words" class="font-num text-lg font-black text-emerald-300 mt-0.5">0 字</div>
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-2.5">
+          <button id="btn-go-vocab" class="w-full py-3 rounded-2xl bg-sky-500/25 border border-sky-400/60 text-sky-100 font-extrabold text-sm hover:bg-sky-500/35 active:scale-95 transition">
+            📖 複習本局單字與發音
+          </button>
+          <button id="btn-restart" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 font-black text-sm shadow-lg shadow-amber-500/30 active:scale-95 transition">
+            🔄 再次出擊挑戰
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. 初階多益（TOEIC 核心商務與職場高頻單字庫）及主題包資料庫
+    // =========================================================================
+    const RAW_VOCAB_LIST = [
+      // --- 3~5 字母：初階多益基礎高頻字（綠色修復膠囊專用） ---
+      ["act", "v.", "行動;法案"], ["add", "v.", "增加;補充"], ["aim", "n.", "目標;瞄準"], ["air", "n.", "航空;空氣"],
+      ["ask", "v.", "詢問;要求"], ["bag", "n.", "行李袋"], ["ban", "v.", "禁止;禁令"], ["bar", "n.", "吧台;條狀物"],
+      ["bay", "n.", "海灣;裝卸區"], ["bid", "n.", "投標;出價"], ["bill", "n.", "帳單;鈔票"], ["box", "n.", "箱子;包廂"],
+      ["bus", "n.", "公車;巴士"], ["buy", "v.", "購買"], ["cab", "n.", "計程車"], ["call", "v.", "致電;呼叫"],
+      ["card", "n.", "卡片;名片"], ["case", "n.", "案件;箱子"], ["cash", "n.", "現金"], ["chef", "n.", "主廚"],
+      ["city", "n.", "城市"], ["club", "n.", "俱樂部;社團"], ["code", "n.", "代碼;法規"], ["copy", "n.", "副本;影印"],
+      ["cost", "n.", "費用;成本"], ["crew", "n.", "全體工作人員"], ["data", "n.", "資料;數據"], ["date", "n.", "日期;預約"],
+      ["deal", "n.", "交易;協議"], ["desk", "n.", "辦公桌;櫃台"], ["diet", "n.", "飲食"], ["dish", "n.", "菜餚;盤子"],
+      ["door", "n.", "門;入口"], ["duty", "n.", "職責;關稅"], ["earn", "v.", "賺取;贏得"], ["edit", "v.", "編輯;校訂"],
+      ["exit", "n.", "出口;離去"], ["fact", "n.", "事實"], ["fair", "n.", "展覽會;公平的"], ["fare", "n.", "票價;車資"],
+      ["fee", "n.", "費用;手續費"], ["file", "n.", "檔案;文件夾"], ["fill", "v.", "填寫;裝滿"], ["film", "n.", "電影;底片"],
+      ["find", "v.", "發現;找到"], ["fine", "n.", "罰款;良好的"], ["firm", "n.", "公司;商行"], ["fix", "v.", "修理;固定"],
+      ["flow", "n.", "流程;流動"], ["form", "n.", "表格;形式"], ["free", "adj.", "免費的;空閒的"], ["fuel", "n.", "燃料;汽油"],
+      ["fund", "n.", "基金;資金"], ["gain", "v.", "獲得;增長"], ["gate", "n.", "登機門;大門"], ["gear", "n.", "設備;齒輪"],
+      ["gift", "n.", "禮品;贈品"], ["goal", "n.", "目標"], ["good", "adj.", "良好的;商品"], ["hall", "n.", "大廳;禮堂"],
+      ["hand", "v.", "遞交;手"], ["head", "n.", "主管;負責人"], ["help", "v.", "協助;幫助"], ["hire", "v.", "雇用;聘請"],
+      ["hold", "v.", "舉辦;保留"], ["host", "v.", "主辦;東道主"], ["hour", "n.", "小時"], ["idea", "n.", "想法;點子"],
+      ["item", "n.", "項目;商品"], ["job", "n.", "工作;職位"], ["join", "v.", "加入;參加"], ["keep", "v.", "保存;維持"],
+      ["key", "adj.", "關鍵的;鑰匙"], ["kit", "n.", "成套工具"], ["lab", "n.", "實驗室"], ["lack", "n.", "缺乏;短缺"],
+      ["land", "v.", "降落;土地"], ["late", "adj.", "遲到的;晚的"], ["law", "n.", "法律;法規"], ["lead", "v.", "領導;帶領"],
+      ["lend", "v.", "借出"], ["line", "n.", "生產線;路線"], ["link", "n.", "連結;聯繫"], ["list", "n.", "清單;名單"],
+      ["loan", "n.", "貸款;借出"], ["lock", "v.", "鎖上"], ["logo", "n.", "商標;標誌"], ["loss", "n.", "虧損;損失"],
+      ["mail", "n.", "郵件;信件"], ["main", "adj.", "主要的"], ["make", "v.", "製造;品牌"], ["map", "n.", "地圖"],
+      ["mark", "v.", "標記;分數"], ["meal", "n.", "餐點"], ["meet", "v.", "開會;滿足"], ["memo", "n.", "備忘錄"],
+      ["menu", "n.", "菜單;選單"], ["mile", "n.", "英里"], ["mind", "v.", "介意;注意"], ["miss", "v.", "錯過;想念"],
+      ["mode", "n.", "模式;方式"], ["move", "v.", "搬遷;移動"], ["name", "v.", "命名;姓名"], ["near", "prep.", "靠近"],
+      ["need", "v.", "需要;需求"], ["news", "n.", "新聞;消息"], ["note", "n.", "筆記;便條"], ["open", "v.", "開幕;打開"],
+      ["pack", "v.", "打包;包裝"], ["page", "n.", "頁面"], ["paid", "adj.", "已付款的"], ["pair", "n.", "一對;一雙"],
+      ["park", "v.", "停車;公園"], ["part", "n.", "零件;部分"], ["pass", "n.", "通行證;通過"], ["past", "adj.", "過去的"],
+      ["path", "n.", "路徑;途徑"], ["pay", "v.", "付款;薪資"], ["peak", "n.", "高峰;尖峰"], ["pick", "v.", "挑選;領取"],
+      ["plan", "n.", "計畫;方案"], ["port", "n.", "港口"], ["post", "n.", "職位;郵寄"], ["rate", "n.", "費率;比率"],
+      ["read", "v.", "閱讀"], ["real", "adj.", "真實的"], ["rent", "n.", "租金;租用"], ["rest", "n.", "休息;其餘"],
+      ["ride", "n.", "搭乘;車程"], ["rise", "v.", "上漲;上升"], ["risk", "n.", "風險"], ["road", "n.", "道路"],
+      ["role", "n.", "角色;職責"], ["room", "n.", "房間;空間"], ["rule", "n.", "規定;準則"], ["rush", "n.", "尖峰;匆忙"],
+      ["safe", "adj.", "安全的"], ["sale", "n.", "特賣;銷售"], ["save", "v.", "節省;儲存"], ["scan", "v.", "掃描;瀏覽"],
+      ["seat", "n.", "座位"], ["sell", "v.", "銷售;販賣"], ["send", "v.", "寄送;發送"], ["ship", "v.", "運送;船隻"],
+      ["shop", "n.", "商店;購物"], ["show", "n.", "展覽;展示"], ["sign", "v.", "簽署;招牌"], ["site", "n.", "地點;網站"],
+      ["size", "n.", "尺寸;規模"], ["sold", "adj.", "已售出的"], ["sort", "v.", "分類;種類"], ["spot", "n.", "地點;現場"],
+      ["stay", "v.", "住宿;停留"], ["step", "n.", "步驟"], ["stop", "n.", "車站;停止"], ["suit", "n.", "西裝;適合"],
+      ["sum", "n.", "總額;金額"], ["sure", "adj.", "確定的"], ["take", "v.", "採取;搭乘"], ["talk", "n.", "演講;談話"],
+      ["task", "n.", "任務;工作"], ["tax", "n.", "稅金"], ["team", "n.", "團隊"], ["term", "n.", "條款;期限"],
+      ["test", "n.", "測試;檢驗"], ["text", "n.", "簡訊;文本"], ["time", "n.", "時間;次數"], ["tip", "n.", "小費;秘訣"],
+      ["toll", "n.", "通行費"], ["tool", "n.", "工具"], ["tour", "n.", "觀光;巡迴"], ["town", "n.", "城鎮"],
+      ["trip", "n.", "出差;旅行"], ["type", "v.", "打字;類型"], ["unit", "n.", "單位;單元"], ["use", "v.", "使用;用途"],
+      ["user", "n.", "使用者"], ["view", "n.", "景色;觀點"], ["visa", "n.", "簽證"], ["wait", "v.", "等候"],
+      ["warn", "v.", "警告"], ["way", "n.", "方式;路線"], ["wear", "v.", "穿著;磨損"], ["week", "n.", "星期;週"],
+      ["win", "v.", "贏得"], ["wish", "v.", "希望;祝願"], ["work", "v.", "工作;運作"], ["wrap", "v.", "包裝;包裹"],
+      ["year", "n.", "年;年度"], ["zone", "n.", "區域;地帶"],
+      ["agent", "n.", "代理人;仲介"], ["agree", "v.", "同意;達成協議"], ["alert", "n.", "警報;警覺的"], ["allow", "v.", "允許"],
+      ["apply", "v.", "申請;應用"], ["asset", "n.", "資產;優點"], ["audit", "n.", "審計;查帳"], ["award", "n.", "獎項;授予"],
+      ["badge", "n.", "識別證;徽章"], ["board", "n.", "董事會;佈告欄"], ["bonus", "n.", "獎金;紅利"], ["booth", "n.", "攤位;電話亭"],
+      ["brand", "n.", "品牌"], ["brief", "adj.", "簡短的;摘要"], ["buyer", "n.", "買家;採購員"], ["cargo", "n.", "貨物"],
+      ["carry", "v.", "攜帶;販售"], ["cause", "n.", "原因;引起"], ["chair", "n.", "主席;椅子"], ["chart", "n.", "圖表"],
+      ["check", "v.", "檢查;支票"], ["claim", "v.", "索賠;聲稱"], ["clear", "adj.", "清楚的;清理"], ["clerk", "n.", "店員;辦事員"],
+      ["close", "v.", "關閉;結束"], ["coach", "n.", "教練;長途客車"], ["cover", "v.", "涵蓋;支付"], ["craft", "n.", "工藝;手藝"],
+      ["crash", "n.", "當機;撞車"], ["daily", "adj.", "每日的"], ["delay", "v.", "延誤;延期"], ["draft", "n.", "草稿;匯票"],
+      ["drive", "v.", "駕駛;推動"], ["early", "adj.", "提早的"], ["email", "n.", "電子郵件"], ["enter", "v.", "進入;輸入"],
+      ["entry", "n.", "入場;條目"], ["equip", "v.", "裝備;配備"], ["error", "n.", "錯誤"], ["event", "n.", "活動;事件"],
+      ["exact", "adj.", "精確的"], ["extra", "adj.", "額外的"], ["fault", "n.", "過失;故障"], ["field", "n.", "領域;現場"],
+      ["final", "adj.", "最終的"], ["floor", "n.", "樓層;地板"], ["focus", "v.", "專注;焦點"], ["forum", "n.", "論壇;討論會"],
+      ["front", "n.", "櫃台;前方"], ["fully", "adv.", "完全地"], ["grant", "v.", "授予;補助金"], ["group", "n.", "集團;團體"],
+      ["guard", "n.", "警衛;守衛"], ["guest", "n.", "貴賓;房客"], ["guide", "n.", "導遊;指南"], ["heavy", "adj.", "沉重的;繁忙的"],
+      ["hotel", "n.", "飯店;旅館"], ["house", "v.", "容納;房屋"], ["image", "n.", "形象;圖像"], ["index", "n.", "索引;指數"],
+      ["input", "n.", "輸入;意見"], ["issue", "n.", "議題;發行"], ["label", "n.", "標籤;貼標"], ["labor", "n.", "勞工;勞動"],
+      ["large", "adj.", "大型的"], ["later", "adv.", "稍後"], ["lease", "n.", "租約;出租"], ["leave", "n.", "休假;離開"],
+      ["legal", "adj.", "合法的;法律的"], ["level", "n.", "水準;樓層"], ["limit", "n.", "限制;上限"], ["local", "adj.", "當地的"],
+      ["lower", "v.", "降低;調降"], ["lunch", "n.", "午餐"], ["major", "adj.", "主要的;重大的"], ["match", "v.", "符合;相配"],
+      ["media", "n.", "媒體"], ["merge", "v.", "合併"], ["meter", "n.", "計費表;公尺"], ["minor", "adj.", "次要的;輕微的"],
+      ["model", "n.", "型號;模型"], ["money", "n.", "金錢;資金"], ["month", "n.", "月份"], ["motor", "n.", "馬達;汽車"],
+      ["offer", "v.", "提供;報價"], ["order", "n.", "訂單;訂購"], ["owner", "n.", "所有者;業主"], ["panel", "n.", "座談小組;面板"],
+      ["paper", "n.", "文件;報紙"], ["party", "n.", "宴會;一方"], ["pause", "v.", "暫停"], ["phone", "n.", "電話"],
+      ["photo", "n.", "照片"], ["piece", "n.", "一件;一片"], ["pilot", "n.", "飛行員;試辦"], ["place", "v.", "下單;放置"],
+      ["plant", "n.", "工廠;植物"], ["point", "n.", "要點;分數"], ["power", "n.", "電力;權力"], ["press", "n.", "新聞界;印刷"],
+      ["price", "n.", "價格"], ["print", "v.", "列印;印刷"], ["prior", "adj.", "先前的;優先的"], ["prize", "n.", "獎品;獎金"],
+      ["proof", "n.", "證明;憑證"], ["prove", "v.", "證明"], ["query", "n.", "詢問;疑問"], ["queue", "n.", "排隊;行列"],
+      ["quick", "adj.", "快速的"], ["quota", "n.", "配額;定額"], ["quote", "n.", "報價;引用"], ["raise", "v.", "加薪;籌集"],
+      ["range", "n.", "範圍;系列"], ["reach", "v.", "聯絡上;達成"], ["ready", "adj.", "準備好的"], ["refer", "v.", "參考;轉介"],
+      ["renew", "v.", "續約;更新"], ["reply", "v.", "回覆"], ["reset", "v.", "重設"], ["right", "n.", "權利;正確的"],
+      ["route", "n.", "路線;航線"], ["sales", "n.", "銷售額;業務部"], ["scale", "n.", "規模;刻度"], ["scene", "n.", "現場;景色"],
+      ["scope", "n.", "範圍"], ["score", "n.", "分數;成績"], ["serve", "v.", "服務;供應"], ["share", "n.", "股份;分享"],
+      ["sheet", "n.", "表格;一張"], ["shelf", "n.", "貨架;架子"], ["shift", "n.", "輪班;轉移"], ["short", "adj.", "短缺的;簡短的"],
+      ["skill", "n.", "技能;技巧"], ["slide", "n.", "投影片;下滑"], ["smart", "adj.", "智慧的;整潔的"], ["solve", "v.", "解決"],
+      ["space", "n.", "空間;空位"], ["spare", "adj.", "備用的;空閒的"], ["speak", "v.", "演講;說話"], ["speed", "n.", "速度"],
+      ["spend", "v.", "花費"], ["split", "v.", "分攤;拆分"], ["staff", "n.", "全體職員"], ["stage", "n.", "階段;舞台"],
+      ["stamp", "n.", "郵票;印章"], ["stand", "n.", "攤位;立場"], ["start", "v.", "開始;創辦"], ["state", "v.", "陳述;狀態"],
+      ["stock", "n.", "庫存;股票"], ["store", "n.", "商店;儲存"], ["study", "n.", "研究;書房"], ["style", "n.", "款式;風格"],
+      ["suite", "n.", "套房;一套"], ["table", "n.", "表格;桌子"], ["thank", "v.", "感謝"], ["theme", "n.", "主題"],
+      ["title", "n.", "職稱;標題"], ["today", "adv.", "今天"], ["topic", "n.", "話題;題目"], ["total", "n.", "總計;總額"],
+      ["tower", "n.", "大樓;塔"], ["track", "v.", "追蹤;軌道"], ["trade", "n.", "貿易;行業"], ["train", "v.", "培訓;火車"],
+      ["trend", "n.", "趨勢"], ["trial", "n.", "試用;審判"], ["truck", "n.", "卡車;貨車"], ["trust", "v.", "信任;信託"],
+      ["twice", "adv.", "兩次"], ["union", "n.", "工會;聯盟"], ["until", "prep.", "直到"], ["upper", "adj.", "上層的"],
+      ["valid", "adj.", "有效的"], ["value", "n.", "價值;估價"], ["venue", "n.", "會場;地點"], ["visit", "v.", "拜訪;參觀"],
+      ["voice", "n.", "聲音;意見"], ["waste", "n.", "浪費;廢料"], ["watch", "v.", "觀看;手錶"], ["water", "n.", "水"],
+      ["while", "conj.", "當...時;然而"], ["whole", "adj.", "全部的;完整的"], ["width", "n.", "寬度"], ["world", "n.", "世界"],
+      ["worth", "adj.", "值得的;價值"], ["write", "v.", "撰寫;寫"], ["yield", "n.", "產量;收益"],
+
+      // --- 6~8 字母：初階多益進階核心字（金色軌道炮核心＆首領無提示考驗專用） ---
+      ["accept", "v.", "接受;錄取"], ["access", "n.", "存取;進入權"], ["action", "n.", "行動;措施"], ["active", "adj.", "積極的;活躍的"],
+      ["actual", "adj.", "實際的"], ["adjust", "v.", "調整;適應"], ["advice", "n.", "建議;忠告"], ["advise", "v.", "建議;通知"],
+      ["afford", "v.", "負擔得起"], ["agency", "n.", "代理機構;仲介"], ["agenda", "n.", "議程"], ["amount", "n.", "金額;數量"],
+      ["annual", "adj.", "年度的"], ["answer", "v.", "回覆;接聽"], ["appeal", "v.", "吸引;呼籲"], ["appear", "v.", "出現;似乎"],
+      ["arrive", "v.", "抵達"], ["aspect", "n.", "層面;方面"], ["assess", "v.", "評估;評定"], ["assist", "v.", "協助"],
+      ["attach", "v.", "附上;貼上"], ["attend", "v.", "出席;參加"], ["author", "n.", "作者"], ["avenue", "n.", "大道;途徑"],
+      ["backup", "n.", "備份;支援"], ["bakery", "n.", "烘焙坊"], ["banquet", "n.", "宴會"], ["branch", "n.", "分公司;分行"],
+      ["bridge", "n.", "橋樑"], ["broker", "n.", "經紀人"], ["budget", "n.", "預算"], ["building", "n.", "建築物;大樓"],
+      ["bulletin", "n.", "公告;簡報"], ["business", "n.", "商業;企業"], ["calendar", "n.", "行事曆;日曆"], ["campaign", "n.", "行銷活動"],
+      ["cancel", "v.", "取消"], ["career", "n.", "職涯;事業"], ["cater", "v.", "提供餐飲"], ["center", "n.", "中心"],
+      ["change", "n.", "變更;零錢"], ["charge", "v.", "收費;負責"], ["choice", "n.", "選擇"], ["choose", "v.", "挑選;選擇"],
+      ["client", "n.", "客戶;委託人"], ["clinic", "n.", "診所"], ["closing", "n.", "結案;閉幕"], ["column", "n.", "專欄;直欄"],
+      ["commit", "v.", "承諾;投入"], ["common", "adj.", "常見的;共同的"], ["comply", "v.", "遵守;依從"], ["confirm", "v.", "確認;證實"],
+      ["connect", "v.", "連接;轉接"], ["consult", "v.", "諮詢;請教"], ["contact", "v.", "聯繫;聯絡人"], ["contain", "v.", "包含;容納"],
+      ["content", "n.", "內容;目錄"], ["contest", "n.", "競賽;比賽"], ["contract", "n.", "合約;契約"], ["control", "v.", "控制;管理"],
+      ["convert", "v.", "轉換;兌換"], ["correct", "adj.", "正確的;更正"], ["council", "n.", "委員會;議會"], ["counter", "n.", "櫃台"],
+      ["country", "n.", "國家"], ["coupon", "n.", "折價券;優惠券"], ["courier", "n.", "快遞員"], ["course", "n.", "課程;路線"],
+      ["create", "v.", "創造;建立"], ["credit", "n.", "信用;學分"], ["crisis", "n.", "危機"], ["custom", "n.", "習俗;海關"],
+      ["customer", "n.", "顧客"], ["damage", "n.", "損壞;賠償"], ["deadline", "n.", "截止期限"], ["dealer", "n.", "經銷商"],
+      ["debate", "n.", "辯論;討論"], ["decide", "v.", "決定"], ["decline", "v.", "婉拒;下降"], ["defect", "n.", "瑕疵;缺陷"],
+      ["defend", "v.", "辯護;防守"], ["deliver", "v.", "遞送;發表"], ["demand", "n.", "需求;要求"], ["depart", "v.", "出發;離職"],
+      ["deposit", "n.", "訂金;存款"], ["design", "n.", "設計"], ["detail", "n.", "細節;詳情"], ["develop", "v.", "開發;發展"],
+      ["device", "n.", "裝置;設備"], ["dining", "n.", "用餐;餐廳"], ["direct", "adj.", "直接的;指導"], ["discount", "n.", "折扣"],
+      ["discuss", "v.", "討論"], ["display", "v.", "展示;陳列"], ["dispose", "v.", "處理;丟棄"], ["district", "n.", "區域;行政區"],
+      ["divide", "v.", "分配;劃分"], ["document", "n.", "文件;公文"], ["donate", "v.", "捐贈"], ["double", "adj.", "雙倍的"],
+      ["downtown", "n.", "市中心"], ["driver", "n.", "駕駛;司機"], ["during", "prep.", "在...期間"], ["editor", "n.", "編輯"],
+      ["effect", "n.", "效果;影響"], ["effort", "n.", "努力"], ["employ", "v.", "雇用"], ["enable", "v.", "使能夠"],
+      ["enclose", "v.", "隨函附上"], ["energy", "n.", "能源;精力"], ["engage", "v.", "從事;聘請"], ["engine", "n.", "引擎;發動機"],
+      ["ensure", "v.", "確保;保證"], ["entire", "adj.", "全部的;整個"], ["entitle", "v.", "使有資格"], ["envelope", "n.", "信封"],
+      ["estimate", "v.", "估價;預估"], ["evaluate", "v.", "評估;考核"], ["evening", "n.", "傍晚;晚間"], ["exceed", "v.", "超過;超出"],
+      ["exchange", "n.", "交換;匯兌"], ["exclude", "v.", "排除;不包括"], ["excuse", "n.", "藉口;原諒"], ["execute", "v.", "執行;實施"],
+      ["exhibit", "v.", "展覽;展品"], ["expand", "v.", "擴展;擴大"], ["expect", "v.", "預期;期待"], ["expense", "n.", "費用;開支"],
+      ["expert", "n.", "專家"], ["expire", "v.", "到期;期滿"], ["export", "v.", "出口;輸出"], ["express", "adj.", "快遞的;表達"],
+      ["extend", "v.", "延長;擴展"], ["exterior", "n.", "外部;外觀"], ["facility", "n.", "設施;場所"], ["factor", "n.", "因素"],
+      ["factory", "n.", "工廠"], ["failure", "n.", "失敗;故障"], ["feature", "n.", "特色;功能"], ["feedback", "n.", "回饋;意見"],
+      ["figure", "n.", "數字;人物"], ["finance", "n.", "財務;金融"], ["finish", "v.", "完成"], ["flight", "n.", "航班;飛行"],
+      ["folder", "n.", "資料夾"], ["follow", "v.", "遵循;跟隨"], ["foreign", "adj.", "外國的"], ["formal", "adj.", "正式的"],
+      ["format", "n.", "格式;版式"], ["former", "adj.", "前任的;先前的"], ["forward", "v.", "轉寄;向前"], ["founder", "n.", "創辦人"],
+      ["freight", "n.", "貨運;運費"], ["frequent", "adj.", "頻繁的"], ["fulfill", "v.", "履行;完成"], ["function", "n.", "功能;職能"],
+      ["future", "n.", "未來"], ["gallery", "n.", "畫廊;藝廊"], ["garage", "n.", "車庫;修車廠"], ["gather", "v.", "聚集;收集"],
+      ["general", "adj.", "一般的;總體的"], ["generate", "v.", "產生;創造"], ["global", "adj.", "全球的"], ["govern", "v.", "管理;治理"],
+      ["graduate", "v.", "畢業;畢業生"], ["grocery", "n.", "雜貨店;食品"], ["growth", "n.", "成長;增長"], ["handle", "v.", "處理;應付"],
+      ["harbor", "n.", "港口;海港"], ["hardware", "n.", "硬體;五金"], ["header", "n.", "頁首;標題"], ["health", "n.", "健康"],
+      ["height", "n.", "高度"], ["helpful", "adj.", "有幫助的"], ["highway", "n.", "高速公路"], ["history", "n.", "歷史"],
+      ["holiday", "n.", "假日;節日"], ["honest", "adj.", "誠實的"], ["hospital", "n.", "醫院"], ["housing", "n.", "住房;住宅"],
+      ["however", "adv.", "然而;不過"], ["impact", "n.", "影響;衝擊"], ["import", "v.", "進口;輸入"], ["impose", "v.", "徵收;強加"],
+      ["improve", "v.", "改善;進步"], ["include", "v.", "包含;包括"], ["income", "n.", "收入;所得"], ["increase", "v.", "增加;調漲"],
+      ["indicate", "v.", "指出;顯示"], ["industry", "n.", "產業;工業"], ["inform", "v.", "通知;告知"], ["initial", "adj.", "最初的"],
+      ["inquire", "v.", "詢問;查詢"], ["insert", "v.", "插入;放入"], ["inside", "prep.", "在...裡面"], ["inspect", "v.", "檢查;視察"],
+      ["install", "v.", "安裝"], ["instead", "adv.", "反而;代替"], ["instruct", "v.", "指導;指示"], ["insure", "v.", "投保;確保"],
+      ["intend", "v.", "打算;計畫"], ["interest", "n.", "利息;興趣"], ["interior", "n.", "內部;室內"], ["intern", "n.", "實習生"],
+      ["internal", "adj.", "內部的"], ["invent", "v.", "發明"], ["invest", "v.", "投資"], ["invite", "v.", "邀請"],
+      ["invoice", "n.", "發票;請款單"], ["involve", "v.", "牽涉;包含"], ["island", "n.", "島嶼"], ["itinerary", "n.", "行程表"],
+      ["journal", "n.", "期刊;日誌"], ["journey", "n.", "旅程"], ["junior", "adj.", "資淺的;初級的"], ["justify", "v.", "證明...正當"],
+      ["keynote", "n.", "主旨演講"], ["kitchen", "n.", "廚房"], ["landing", "n.", "降落;著陸"], ["launch", "v.", "推出;上市"],
+      ["laundry", "n.", "洗衣房"], ["lawyer", "n.", "律師"], ["layout", "n.", "版面配置"], ["leader", "n.", "領導者"],
+      ["leaflet", "n.", "傳單;小冊子"], ["lecture", "n.", "演講;講座"], ["length", "n.", "長度;時長"], ["lessen", "v.", "減少;減輕"],
+      ["lesson", "n.", "課程;教訓"], ["letter", "n.", "信件;字母"], ["license", "n.", "執照;許可證"], ["limited", "adj.", "有限的"],
+      ["listing", "n.", "清單;列表"], ["located", "adj.", "位於...的"], ["lodging", "n.", "住宿"], ["loyalty", "n.", "忠誠度"],
+      ["luggage", "n.", "行李"], ["machine", "n.", "機器"], ["magazine", "n.", "雜誌"], ["maintain", "v.", "維護;保養"],
+      ["manage", "v.", "管理;設法"], ["manager", "n.", "經理"], ["manner", "n.", "方式;禮貌"], ["manual", "n.", "手冊;手動的"],
+      ["margin", "n.", "利潤;邊距"], ["market", "n.", "市場;行銷"], ["master", "v.", "精通;碩士"], ["matter", "n.", "事情;問題"],
+      ["measure", "v.", "測量;措施"], ["medical", "adj.", "醫療的"], ["meeting", "n.", "會議"], ["member", "n.", "會員;成員"],
+      ["mention", "v.", "提及;提到"], ["message", "n.", "訊息;留言"], ["method", "n.", "方法"], ["minute", "n.", "分鐘;會議紀錄"],
+      ["mission", "n.", "任務;使命"], ["mistake", "n.", "錯誤"], ["mobile", "adj.", "行動的;移動的"], ["modern", "adj.", "現代的"],
+      ["modify", "v.", "修改;調整"], ["moment", "n.", "片刻;時刻"], ["monitor", "v.", "監控;螢幕"], ["monthly", "adj.", "每月的"],
+      ["morning", "n.", "早上;上午"], ["museum", "n.", "博物館"], ["mutual", "adj.", "相互的;共同的"], ["narrow", "adj.", "狹窄的"],
+      ["nation", "n.", "國家"], ["nearby", "adj.", "附近的"], ["neither", "pron.", "兩者都不"], ["network", "n.", "網路;人脈"],
+      ["normal", "adj.", "正常的"], ["notice", "n.", "通知;公告"], ["notify", "v.", "通知;通報"], ["number", "n.", "數字;號碼"],
+      ["object", "n.", "物體;反對"], ["obtain", "v.", "取得;獲得"], ["occupy", "v.", "佔用;居住"], ["office", "n.", "辦公室"],
+      ["officer", "n.", "主管;官員"], ["online", "adj.", "線上的"], ["operate", "v.", "操作;營運"], ["opinion", "n.", "意見;看法"],
+      ["option", "n.", "選項;選擇"], ["organic", "adj.", "有機的"], ["orient", "v.", "使適應;朝向"], ["origin", "n.", "產地;起源"],
+      ["outcome", "n.", "結果;成果"], ["outlet", "n.", "暢貨中心;插座"], ["outline", "n.", "大綱;概要"], ["output", "n.", "產量;輸出"],
+      ["outside", "prep.", "在...外面"], ["overall", "adj.", "總體的;全面的"], ["overdue", "adj.", "逾期的;過期的"], ["overseas", "adv.", "在海外"],
+      ["package", "n.", "包裹;套裝行程"], ["parking", "n.", "停車;停車場"], ["partner", "n.", "合夥人;夥伴"], ["passage", "n.", "通道;文章"],
+      ["patent", "n.", "專利;專利權"], ["patient", "n.", "病人;有耐心的"], ["pattern", "n.", "模式;圖案"], ["payment", "n.", "付款;款項"],
+      ["payroll", "n.", "薪資名冊"], ["penalty", "n.", "罰款;處罰"], ["pending", "adj.", "待處理的"], ["percent", "n.", "百分比"],
+      ["perform", "v.", "執行;表現"], ["period", "n.", "期間;時期"], ["permit", "n.", "許可證;允許"], ["person", "n.", "人員;人"],
+      ["phrase", "n.", "片語;措辭"], ["picture", "n.", "圖片;照片"], ["pioneer", "n.", "先驅;開拓者"], ["planned", "adj.", "計畫中的"],
+      ["plastic", "n.", "塑膠;信用卡"], ["please", "v.", "請;使滿意"], ["pledge", "v.", "保證;承諾"], ["plenty", "pron.", "充足;大量"],
+      ["pocket", "n.", "口袋"], ["policy", "n.", "政策;保單"], ["polite", "adj.", "有禮貌的"], ["popular", "adj.", "受歡迎的"],
+      ["portion", "n.", "一部分;一份"], ["position", "n.", "職位;位置"], ["positive", "adj.", "正面的;積極的"], ["possible", "adj.", "可能的"],
+      ["postage", "n.", "郵資"], ["postpone", "v.", "延期;推遲"], ["practice", "n.", "實務;練習"], ["praise", "v.", "讚揚;表揚"],
+      ["predict", "v.", "預測"], ["prefer", "v.", "較喜歡;偏好"], ["premise", "n.", "營業場所;前提"], ["premium", "n.", "保費;優質的"],
+      ["prepare", "v.", "準備"], ["present", "v.", "簡報;出席的"], ["preserve", "v.", "保存;維護"], ["prevent", "v.", "預防;阻止"],
+      ["previous", "adj.", "先前的;上一個"], ["primary", "adj.", "主要的;首要的"], ["printer", "n.", "印表機"], ["privacy", "n.", "隱私"],
+      ["private", "adj.", "私人的;不公開的"], ["problem", "n.", "問題"], ["proceed", "v.", "繼續進行"], ["process", "n.", "流程;處理"],
+      ["produce", "v.", "生產;農產品"], ["product", "n.", "產品"], ["profile", "n.", "簡介;輪廓"], ["profit", "n.", "利潤;獲利"],
+      ["program", "n.", "計畫;程式"], ["progress", "n.", "進度;進展"], ["project", "n.", "專案;計畫"], ["promise", "v.", "承諾;保證"],
+      ["promote", "v.", "促銷;升遷"], ["prompt", "adj.", "迅速的;準時的"], ["proper", "adj.", "適當的;合適的"], ["property", "n.", "房地產;財產"],
+      ["propose", "v.", "提議;提案"], ["protect", "v.", "保護"], ["provide", "v.", "提供"], ["public", "adj.", "公眾的;公開的"],
+      ["publish", "v.", "出版;發表"], ["purchase", "v.", "購買;採購"], ["purpose", "n.", "目的;用途"], ["pursue", "v.", "追求;從事"],
+      ["qualify", "v.", "符合資格"], ["quality", "n.", "品質;優質的"], ["quarter", "n.", "一季;四分之一"], ["question", "n.", "問題;質疑"],
+      ["quickly", "adv.", "快速地"], ["quietly", "adv.", "安靜地"], ["railway", "n.", "鐵路"], ["random", "adj.", "隨機的"],
+      ["rarely", "adv.", "很少;難得"], ["rather", "adv.", "相當;寧可"], ["rating", "n.", "評等;收視率"], ["reader", "n.", "讀者"],
+      ["reality", "n.", "現實;事實"], ["realize", "v.", "體認;實現"], ["reason", "n.", "原因;理由"], ["rebate", "n.", "退款;回扣"],
+      ["receipt", "n.", "收據;收到"], ["receive", "v.", "收到;接待"], ["recent", "adj.", "最近的"], ["recipe", "n.", "食譜;秘訣"],
+      ["record", "n.", "紀錄;唱片"], ["recover", "v.", "恢復;追回"], ["recruit", "v.", "招募;新進人員"], ["reduce", "v.", "減少;降低"],
+      ["reflect", "v.", "反映;思考"], ["refresh", "v.", "重新整理;提神"], ["refund", "n.", "退款"], ["regard", "v.", "關於;看待"],
+      ["region", "n.", "地區;區域"], ["register", "v.", "註冊;掛號"], ["regular", "adj.", "定期的;常客"], ["reject", "v.", "拒絕;退回"],
+      ["relate", "v.", "有關聯;敘述"], ["release", "v.", "發表;釋出"], ["reliable", "adj.", "可靠的"], ["relief", "n.", "減輕;救濟"],
+      ["relocate", "v.", "搬遷;調職"], ["remain", "v.", "保持;剩餘"], ["remark", "n.", "評論;致詞"], ["remind", "v.", "提醒"],
+      ["remote", "adj.", "遠端的;偏遠的"], ["remove", "v.", "移除;免除"], ["rental", "n.", "租賃;租金"], ["repair", "v.", "修理;維修"],
+      ["repeat", "v.", "重複"], ["replace", "v.", "取代;更換"], ["report", "n.", "報告;報導"], ["request", "v.", "請求;要求"],
+      ["require", "v.", "需要;規定"], ["rescue", "v.", "救援"], ["research", "n.", "研究;調查"], ["reserve", "v.", "預訂;保留"],
+      ["resign", "v.", "辭職"], ["resolve", "v.", "解決;決心"], ["resort", "n.", "度假村"], ["resource", "n.", "資源"],
+      ["respect", "n.", "尊重;方面"], ["respond", "v.", "回應;回覆"], ["restore", "v.", "恢復;修復"], ["result", "n.", "結果;業績"],
+      ["resume", "n.", "履歷表;恢復"], ["retail", "n.", "零售"], ["retain", "v.", "保留;留任"], ["retire", "v.", "退休"],
+      ["return", "v.", "退貨;返回"], ["reveal", "v.", "揭露;顯示"], ["revenue", "n.", "營收;稅收"], ["review", "v.", "審查;檢討"],
+      ["revise", "v.", "修訂;修改"], ["reward", "n.", "獎勵;報酬"], ["rising", "adj.", "上升中的"], ["routine", "n.", "例行公事"],
+      ["runway", "n.", "跑道"], ["safety", "n.", "安全"], ["salary", "n.", "薪水;月薪"], ["sample", "n.", "樣品;樣本"],
+      ["satisfy", "v.", "使滿意;符合"], ["saving", "n.", "儲蓄;節省"], ["scenery", "n.", "風景"], ["schedule", "n.", "時間表;排程"],
+      ["scheme", "n.", "計畫;方案"], ["screen", "n.", "螢幕;篩選"], ["search", "v.", "搜尋;尋找"], ["season", "n.", "季節;旺季"],
+      ["second", "adj.", "第二的;秒"], ["section", "n.", "部門;區段"], ["sector", "n.", "行業;部門"], ["secure", "adj.", "安全的;取得"],
+      ["select", "v.", "選擇;精選"], ["senior", "adj.", "資深的;高級的"], ["series", "n.", "系列;連續"], ["server", "n.", "伺服器;服務生"],
+      ["service", "n.", "服務"], ["session", "n.", "會議;場次"], ["settle", "v.", "解決;結算"], ["severe", "adj.", "嚴重的"],
+      ["shaped", "adj.", "呈...形狀的"], ["shared", "adj.", "共享的"], ["shelter", "n.", "遮蔽處;庇護"], ["shipment", "n.", "出貨;貨物"],
+      ["shopper", "n.", "購物者"], ["shortage", "n.", "短缺;不足"], ["shuttle", "n.", "接駁車"], ["signal", "n.", "訊號;信號"],
+      ["signed", "adj.", "已簽署的"], ["silver", "n.", "銀色;銀"], ["similar", "adj.", "相似的"], ["simple", "adj.", "簡單的"],
+      ["simply", "adv.", "僅僅;簡單地"], ["single", "adj.", "單一的;單程"], ["skilled", "adj.", "熟練的"], ["slightly", "adv.", "稍微;略微"],
+      ["smooth", "adj.", "順利的;平滑的"], ["social", "adj.", "社交的;社會的"], ["software", "n.", "軟體"], ["source", "n.", "來源;消息來源"],
+      ["speaker", "n.", "演講者;喇叭"], ["special", "adj.", "特別的;特價"], ["specify", "v.", "明確說明"], ["sponsor", "n.", "贊助商;贊助"],
+      ["square", "n.", "廣場;平方"], ["stable", "adj.", "穩定的"], ["stadium", "n.", "體育場"], ["staffing", "n.", "人員配置"],
+      ["standard", "n.", "標準;水準"], ["station", "n.", "車站;電台"], ["status", "n.", "狀態;地位"], ["steady", "adj.", "穩定的;穩步的"],
+      ["storage", "n.", "倉儲;儲存"], ["strategy", "n.", "策略"], ["strict", "adj.", "嚴格的"], ["strike", "n.", "罷工;襲擊"],
+      ["studio", "n.", "工作室;攝影棚"], ["submit", "v.", "提交;呈遞"], ["suburb", "n.", "郊區"], ["succeed", "v.", "成功;接任"],
+      ["success", "n.", "成功"], ["suggest", "v.", "建議;提議"], ["summary", "n.", "摘要;總結"], ["summer", "n.", "夏天"],
+      ["summit", "n.", "高峰會;山頂"], ["superb", "adj.", "極佳的"], ["supply", "n.", "供應;耗材"], ["support", "v.", "支援;支持"],
+      ["surface", "n.", "表面"], ["surplus", "n.", "盈餘;過剩"], ["survey", "n.", "問卷調查"], ["survive", "v.", "存活;度過"],
+      ["switch", "v.", "切換;轉換"], ["symbol", "n.", "象徵;符號"], ["system", "n.", "系統;制度"], ["tablet", "n.", "平板電腦"],
+      ["talent", "n.", "人才;天賦"], ["target", "n.", "目標"], ["tariff", "n.", "關稅;價目表"], ["tenant", "n.", "房客;承租人"],
+      ["terminal", "n.", "航廈;終端機"], ["theater", "n.", "劇院;電影院"], ["theory", "n.", "理論"], ["though", "conj.", "雖然;儘管"],
+      ["ticket", "n.", "票券;罰單"], ["timely", "adj.", "及時的"], ["toward", "prep.", "朝向;對於"], ["traffic", "n.", "交通;流量"],
+      ["trainee", "n.", "受訓人員"], ["transit", "n.", "運輸;轉機"], ["travel", "v.", "旅行;出差"], ["treaty", "n.", "條約;協定"],
+      ["trophy", "n.", "獎盃"], ["trouble", "n.", "麻煩;故障"], ["tunnel", "n.", "隧道"], ["turning", "n.", "轉彎處;轉折"],
+      ["unable", "adj.", "無法的"], ["uniform", "n.", "制服;一致的"], ["unique", "adj.", "獨特的"], ["unless", "conj.", "除非"],
+      ["update", "v.", "更新;最新消息"], ["upgrade", "v.", "升級;升等"], ["upload", "v.", "上傳"], ["urgent", "adj.", "緊急的"],
+      ["useful", "adj.", "有用的"], ["utility", "n.", "公用事業"], ["vacant", "adj.", "空缺的;空著的"], ["vacation", "n.", "假期;休假"],
+      ["valley", "n.", "山谷"], ["valued", "adj.", "受重視的"], ["variety", "n.", "多樣性;種類"], ["various", "adj.", "各式各樣的"],
+      ["vehicle", "n.", "車輛;交通工具"], ["vendor", "n.", "攤販;供應商"], ["verify", "v.", "核實;驗證"], ["version", "n.", "版本"],
+      ["vessel", "n.", "船隻;容器"], ["viewer", "n.", "觀眾;檢視器"], ["virtual", "adj.", "虛擬的"], ["visible", "adj.", "看得見的"],
+      ["vision", "n.", "願景;視力"], ["visitor", "n.", "訪客;遊客"], ["visual", "adj.", "視覺的"], ["volume", "n.", "銷量;音量"],
+      ["voucher", "n.", "兌換券;憑單"], ["waiver", "n.", "棄權書;豁免"], ["warning", "n.", "警告;警訊"], ["wealth", "n.", "財富"],
+      ["weather", "n.", "天氣"], ["website", "n.", "網站"], ["weekly", "adj.", "每週的"], ["weight", "n.", "重量"],
+      ["welcome", "v.", "歡迎"], ["welfare", "n.", "福利"], ["whether", "conj.", "是否"], ["widely", "adv.", "廣泛地"],
+      ["window", "n.", "窗戶;視窗"], ["winner", "n.", "贏家;得獎者"], ["winter", "n.", "冬天"], ["within", "prep.", "在...之內"],
+      ["worker", "n.", "工人;員工"], ["worthy", "adj.", "值得的"], ["writer", "n.", "作家;撰稿人"], ["yearly", "adj.", "每年的"]
+    ];
+
+    const PRESET_DECKS = {
+      toeic: {
+        name: '初階多益 TOEIC',
+        list: RAW_VOCAB_LIST
+      },
+      kids: {
+        name: '兒童美語基礎',
+        list: [
+          ["apple", "n.", "蘋果"], ["tiger", "n.", "老虎"], ["horse", "n.", "馬"], ["sheep", "n.", "綿羊"],
+          ["bird", "n.", "小鳥"], ["fish", "n.", "魚"], ["duck", "n.", "鴨子"], ["frog", "n.", "青蛙"],
+          ["bear", "n.", "熊"], ["lion", "n.", "獅子"], ["milk", "n.", "牛奶"], ["cake", "n.", "蛋糕"],
+          ["book", "n.", "書本"], ["desk", "n.", "書桌"], ["star", "n.", "星星"], ["moon", "n.", "月亮"],
+          ["rain", "n.", "下雨"], ["snow", "n.", "下雪"], ["tree", "n.", "樹木"], ["blue", "adj.", "藍色的"],
+          ["banana", "n.", "香蕉"], ["orange", "n.", "柳橙;橘色"], ["rabbit", "n.", "兔子"], ["monkey", "n.", "猴子"],
+          ["turtle", "n.", "烏龜"], ["pencil", "n.", "鉛筆"], ["school", "n.", "學校"], ["teacher", "n.", "老師"],
+          ["student", "n.", "學生"], ["friend", "n.", "朋友"], ["family", "n.", "家庭"], ["mother", "n.", "媽媽"],
+          ["father", "n.", "爸爸"], ["sister", "n.", "姊妹"], ["brother", "n.", "兄弟"], ["window", "n.", "窗戶"],
+          ["yellow", "adj.", "黃色的"], ["purple", "adj.", "紫色的"], ["summer", "n.", "夏天"], ["winter", "n.", "冬天"]
+        ]
+      },
+      gsat: {
+        name: '高中學測核心',
+        list: [
+          ["adapt", "v.", "適應;改編"], ["adopt", "v.", "採用;領養"], ["alert", "adj.", "警覺的"], ["alter", "v.", "改變"],
+          ["arise", "v.", "出現;產生"], ["blame", "v.", "責怪"], ["boost", "v.", "提升;促進"], ["cease", "v.", "停止"],
+          ["claim", "v.", "聲稱;索取"], ["crave", "v.", "渴望"], ["delay", "v.", "延誤"], ["dense", "adj.", "密集的"],
+          ["drift", "v.", "漂流"], ["eager", "adj.", "渴望的"], ["elite", "n.", "菁英"], ["equip", "v.", "配備"],
+          ["erect", "v.", "建立;直立"], ["evade", "v.", "逃避"], ["faint", "adj.", "微弱的"], ["grant", "v.", "授予"],
+          ["abandon", "v.", "放棄;遺棄"], ["absorb", "v.", "吸收;專注"], ["abundant", "adj.", "豐富的"], ["accurate", "adj.", "精確的"],
+          ["achieve", "v.", "達成;實現"], ["adequate", "adj.", "足夠的"], ["advocate", "v.", "提倡;擁護"], ["ambition", "n.", "抱負;野心"],
+          ["analyze", "v.", "分析"], ["ancient", "adj.", "古老的"], ["apparent", "adj.", "明顯的"], ["approach", "v.", "接近;方法"],
+          ["approve", "v.", "批准;贊成"], ["arrange", "v.", "安排;整理"], ["article", "n.", "文章;物品"], ["attempt", "v.", "嘗試;企圖"],
+          ["attract", "v.", "吸引"], ["average", "adj.", "平均的"], ["balance", "n.", "平衡;餘額"], ["barrier", "n.", "障礙;隔閡"],
+          ["benefit", "n.", "利益;益處"], ["capture", "v.", "捕獲;捕捉"], ["caution", "n.", "謹慎;警告"], ["combine", "v.", "結合;聯合"],
+          ["comfort", "n.", "安慰;舒適"], ["command", "v.", "命令;掌握"], ["comment", "n.", "評論;意見"], ["compare", "v.", "比較"],
+          ["compete", "v.", "競爭"], ["complex", "adj.", "複雜的"], ["concept", "n.", "概念;觀念"], ["concern", "n.", "關心;憂慮"],
+          ["conduct", "v.", "執行;行為"], ["conflict", "n.", "衝突;矛盾"], ["conquer", "v.", "征服;克服"], ["consume", "v.", "消耗;消費"]
+        ]
+      }
+    };
+
+    function parseRawPairs(rawList) {
+      const dedup = new Map();
+      rawList.forEach(([rawEn, pos, zh]) => {
+        const clean = String(rawEn || '').replace(/[^a-zA-Z]/g, '').toUpperCase();
+        if (clean.length >= 2 && zh && !dedup.has(clean)) {
+          dedup.set(clean, {
+            en: clean,
+            displayEn: String(rawEn).trim(),
+            pos: String(pos || 'n.').trim(),
+            zh: String(zh).trim()
+          });
+        }
+      });
+      return Array.from(dedup.values());
+    }
+
+    let ALL_WORDS = parseRawPairs(RAW_VOCAB_LIST);
+    let EASY_WORDS = ALL_WORDS.filter(w => w.en.length <= 5);
+    let GOLD_WORDS = ALL_WORDS.filter(w => w.en.length >= 6);
+    let currentDeckName = '初階多益 TOEIC';
+
+    const CUSTOM_DECK_STORAGE_KEY = 'sky_ace_2026_custom_deck_v2';
+
+    function applyWordList(wordObjArray, deckName = '自訂題庫', saveToStorage = true) {
+      if (!Array.isArray(wordObjArray) || wordObjArray.length === 0) return false;
+      ALL_WORDS = wordObjArray;
+      const easy = ALL_WORDS.filter(w => w.en.length <= 5);
+      const gold = ALL_WORDS.filter(w => w.en.length >= 6);
+      EASY_WORDS = easy.length > 0 ? easy : ALL_WORDS;
+      GOLD_WORDS = gold.length > 0 ? gold : ALL_WORDS;
+      currentDeckName = deckName;
+
+      const labelEl = document.getElementById('start-deck-label');
+      if (labelEl) labelEl.textContent = `題庫：${currentDeckName} (${ALL_WORDS.length}字)`;
+      const statEl = document.getElementById('deck-stats-subtitle');
+      if (statEl) {
+        statEl.textContent = `目前題庫：${currentDeckName}（共 ${ALL_WORDS.length} 字｜綠 ${EASY_WORDS.length} / 金 ${GOLD_WORDS.length}）`;
+      }
+
+      if (saveToStorage) {
+        try {
+          localStorage.setItem(CUSTOM_DECK_STORAGE_KEY, JSON.stringify({
+            name: currentDeckName,
+            words: ALL_WORDS
+          }));
+        } catch (e) {}
+      }
+      return true;
+    }
+
+    function loadSavedDeckFromStorage() {
+      try {
+        const raw = localStorage.getItem(CUSTOM_DECK_STORAGE_KEY);
+        if (!raw) {
+          applyWordList(ALL_WORDS, '初階多益 TOEIC', false);
+          return;
+        }
+        const parsed = JSON.parse(raw);
+        if (parsed && Array.isArray(parsed.words) && parsed.words.length > 0) {
+          const valid = parsed.words.filter(w => w && w.en && w.zh);
+          if (valid.length > 0) {
+            applyWordList(valid, parsed.name || '自訂題庫', false);
+            return;
+          }
+        }
+      } catch (e) {}
+      applyWordList(ALL_WORDS, '初階多益 TOEIC', false);
+    }
+
+    // =========================================================================
+    // 2. 五階神鳥機甲進化資料庫（商業重製分層外觀與武裝）
+    // =========================================================================
+    const BIRD_EVOLUTIONS = [
+      {
+        id: 'sparrow_1',
+        tier: 1,
+        tierLabel: 'I階',
+        name: '疾風麻雀號',
+        weaponName: 'LV.1 雙脈衝雷射',
+        desc: '輕量化高機動偵察機甲，雙管藍焰脈衝穩定輸出。',
+        primary: '#38bdf8',
+        secondary: '#94a3b8',
+        wingLayers: 1,
+        featherCount: 3,
+        drones: 0,
+        rings: 0,
+        centerBeam: false
+      },
+      {
+        id: 'dove_2',
+        tier: 2,
+        tierLabel: 'II階',
+        name: '銀翼白鴿號',
+        weaponName: 'LV.2 聖光四連散射',
+        desc: '展開雙層金屬光羽與翼尖導流晶體，彈幕覆蓋範圍提升。',
+        primary: '#7dd3fc',
+        secondary: '#fbbf24',
+        wingLayers: 2,
+        featherCount: 4,
+        drones: 0,
+        rings: 0,
+        centerBeam: false
+      },
+      {
+        id: 'falcon_2',
+        tier: 2,
+        tierLabel: 'II階',
+        name: '赤隼突擊機',
+        weaponName: 'LV.2 烈焰四向破甲砲',
+        desc: '高熱能紅金塗裝突擊型，強化對護甲與編隊的貫穿火力。',
+        primary: '#fb7185',
+        secondary: '#f59e0b',
+        wingLayers: 2,
+        featherCount: 4,
+        drones: 0,
+        rings: 0,
+        centerBeam: false
+      },
+      {
+        id: 'owl_3',
+        tier: 3,
+        tierLabel: 'III階',
+        name: '蒼穹貓頭鷹',
+        weaponName: 'LV.3 雙僚機六向雷射網',
+        desc: '三層光刃羽翼展開，並部署兩架自主浮游僚機協同齊射。',
+        primary: '#38bdf8',
+        secondary: '#facc15',
+        wingLayers: 3,
+        featherCount: 5,
+        drones: 2,
+        rings: 0,
+        centerBeam: false
+      },
+      {
+        id: 'emerald_3',
+        tier: 3,
+        tierLabel: 'III階',
+        name: '翡翠幽靈隼',
+        weaponName: 'LV.3 翡翠風暴僚機陣',
+        desc: '超導翡翠結晶羽翼，雙浮游僚機高速連發電漿光矢。',
+        primary: '#34d399',
+        secondary: '#fde047',
+        wingLayers: 3,
+        featherCount: 5,
+        drones: 2,
+        rings: 0,
+        centerBeam: false
+      },
+      {
+        id: 'eagle_4',
+        tier: 4,
+        tierLabel: 'IV階',
+        name: '雷霆金翅巨鷹',
+        weaponName: 'LV.4 星環超載電漿網',
+        desc: '全幅金藍聖翼與神聖尾羽，啟動旋轉星環力場增幅火力。',
+        primary: '#60a5fa',
+        secondary: '#fbbf24',
+        wingLayers: 3,
+        featherCount: 6,
+        drones: 2,
+        rings: 1,
+        centerBeam: false
+      },
+      {
+        id: 'griffin_4',
+        tier: 4,
+        tierLabel: 'IV階',
+        name: '星辰獅鷲戰艦',
+        weaponName: 'LV.4 紫晶星環重砲陣',
+        desc: '皇家紫金重裝神鳥機甲，星環矩陣大幅提升彈幕密度。',
+        primary: '#c084fc',
+        secondary: '#facc15',
+        wingLayers: 3,
+        featherCount: 6,
+        drones: 2,
+        rings: 1,
+        centerBeam: false
+      },
+      {
+        id: 'phoenix_5',
+        tier: 5,
+        tierLabel: 'V階',
+        name: '終焉不死鳳凰',
+        weaponName: 'LV.5 太陽神聖主光柱',
+        desc: '七片烈焰金光羽翼全開，雙重逆向星環與中央貫穿主光柱！',
+        primary: '#fb923c',
+        secondary: '#fef08a',
+        wingLayers: 3,
+        featherCount: 7,
+        drones: 2,
+        rings: 2,
+        centerBeam: true
+      },
+      {
+        id: 'dragon_5',
+        tier: 5,
+        tierLabel: 'V階',
+        name: '歐米茄星龍皇',
+        weaponName: 'LV.5 蒼穹終極電漿光束',
+        desc: '星雲蒼藍七羽究極型態，釋放貫穿天際的藍金能量主砲！',
+        primary: '#38bdf8',
+        secondary: '#fde047',
+        wingLayers: 3,
+        featherCount: 7,
+        drones: 2,
+        rings: 2,
+        centerBeam: true
+      }
+    ];
+
+    // =========================================================================
+    // 3. 十大奇幻巨獸首領關卡配置（初階多益 TOEIC 十大戰區）
+    // =========================================================================
+    const STAGE_CONFIGS = [
+      {
+        stage: 1,
+        rankTitle: '☆ TOEIC Trainee ☆',
+        bosses: [{ name: '深淵紫蝠史萊姆王', type: 'abyss_octopus', tier: 1, hp: 2200, primary: '#a855f7', accent: '#facc15' }]
+      },
+      {
+        stage: 2,
+        rankTitle: '☆ Office Rookie ☆',
+        bosses: [{ name: '熔岩黑曜巨龜', type: 'lava_tortoise', tier: 2, hp: 2800, primary: '#ea580c', accent: '#fde047' }]
+      },
+      {
+        stage: 3,
+        rankTitle: '☆ Junior Associate ☆',
+        bosses: [{ name: '紫螺星雲寄居蟹', type: 'abyss_octopus', tier: 2, hp: 3400, primary: '#ec4899', accent: '#38bdf8' }]
+      },
+      {
+        stage: 4,
+        rankTitle: '☆ Project Coordinator ☆',
+        bosses: [{ name: '烈焰焚天火龍王', type: 'flame_dragon', tier: 3, hp: 4100, primary: '#ef4444', accent: '#fbbf24' }]
+      },
+      {
+        stage: 5,
+        rankTitle: '☆ Business Specialist ☆',
+        bosses: [
+          { name: '劇毒史萊姆領主', type: 'abyss_octopus', tier: 3, hp: 2800, primary: '#9333ea', accent: '#a3e635' },
+          { name: '暗影哥布林魔將', type: 'goblin_warlord', tier: 3, hp: 2600, primary: '#16a34a', accent: '#fde047' }
+        ]
+      },
+      {
+        stage: 6,
+        rankTitle: '☆ Senior Analyst ☆',
+        bosses: [{ name: '聖劍符文石像鬼', type: 'rune_gargoyle', tier: 4, hp: 5400, primary: '#6366f1', accent: '#38bdf8' }]
+      },
+      {
+        stage: 7,
+        rankTitle: '☆ Department Manager ☆',
+        bosses: [{ name: '裂地熔岩魔像皇', type: 'lava_tortoise', tier: 4, hp: 6200, primary: '#dc2626', accent: '#facc15' }]
+      },
+      {
+        stage: 8,
+        rankTitle: '☆ Regional Director ☆',
+        bosses: [{ name: '世界樹翡翠玄武', type: 'world_turtle', tier: 5, hp: 7000, primary: '#10b981', accent: '#fde047' }]
+      },
+      {
+        stage: 9,
+        rankTitle: '☆ Vice President ☆',
+        bosses: [{ name: '獨眼星隕巨岩神', type: 'cyclops_rock', tier: 5, hp: 7900, primary: '#8b5cf6', accent: '#fb923c' }]
+      },
+      {
+        stage: 10,
+        rankTitle: '★ Global CEO • TOEIC Master ★',
+        bosses: [
+          { name: '混沌深淵觸手魔皇', type: 'abyss_octopus', tier: 5, hp: 5600, primary: '#7e22ce', accent: '#fde047' },
+          { name: '終焉哥布林大元帥', type: 'goblin_warlord', tier: 5, hp: 5200, primary: '#15803d', accent: '#fb7185' }
+        ]
+      }
+    ];
+
+    // =========================================================================
+    // 4. 離屏高清厚塗貼圖烘培引擎（商業級多層光影、金屬高光與深淵生物紋理）
+    // =========================================================================
+    const spriteCache = new Map();
+
+    function getBakedSprite(key, w, h, drawFn) {
+      if (spriteCache.has(key)) return spriteCache.get(key);
+      const off = document.createElement('canvas');
+      off.width = w;
+      off.height = h;
+      const octx = off.getContext('2d');
+      drawFn(octx, w, h);
+      spriteCache.set(key, off);
+      return off;
+    }
+
+    function getBirdWingSprite(bird) {
+      const key = `wing_v2_${bird.id}`;
+      return getBakedSprite(key, 340, 220, (c, w, h) => {
+        c.save();
+        c.translate(w / 2, h * 0.45);
+        const layers = bird.wingLayers || 1;
+        const count = bird.featherCount || 3;
+
+        for (let s of [-1, 1]) {
+          c.save();
+          c.scale(s, 1);
+
+          const auraGrad = c.createRadialGradient(25, 0, 10, 55, 10, 130);
+          auraGrad.addColorStop(0, bird.primary + '55');
+          auraGrad.addColorStop(1, 'rgba(0,0,0,0)');
+          c.fillStyle = auraGrad;
+          c.beginPath();
+          c.arc(45, 5, 125, 0, Math.PI * 2);
+          c.fill();
+
+          for (let l = layers - 1; l >= 0; l--) {
+            const layerScale = 1 - l * 0.13;
+            const yOffset = l * 12;
+            for (let f = 0; f < count; f++) {
+              const ratio = f / Math.max(1, count - 1);
+              const span = (72 + f * 16) * layerScale;
+              const sweep = (-18 + f * 14 + yOffset) * layerScale;
+              const thick = (16 - f * 1.05) * layerScale;
+
+              const fGrad = c.createLinearGradient(12, 0, span, sweep);
+              fGrad.addColorStop(0, bird.secondary);
+              fGrad.addColorStop(0.35, bird.primary);
+              fGrad.addColorStop(0.75, '#ffffff');
+              fGrad.addColorStop(1, bird.primary);
+
+              c.beginPath();
+              c.moveTo(10, yOffset * 0.5);
+              c.quadraticCurveTo(span * 0.55, sweep - thick, span, sweep);
+              c.quadraticCurveTo(span * 0.62, sweep + thick * 0.85, 12, yOffset * 0.5 + 8);
+              c.closePath();
+              c.fillStyle = fGrad;
+              c.fill();
+
+              c.beginPath();
+              c.moveTo(14, yOffset * 0.5 + 3);
+              c.quadraticCurveTo(span * 0.52, sweep - thick * 0.15, span * 0.92, sweep);
+              c.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+              c.lineWidth = 1.1;
+              c.stroke();
+
+              c.lineWidth = 1.3;
+              c.strokeStyle = ratio > 0.55 ? '#fef08a' : 'rgba(255,255,255,0.8)';
+              c.stroke();
+            }
+          }
+
+          const nodeGrad = c.createRadialGradient(22, -4, 1, 22, -4, 9);
+          nodeGrad.addColorStop(0, '#ffffff');
+          nodeGrad.addColorStop(0.5, bird.secondary);
+          nodeGrad.addColorStop(1, '#0f172a');
+          c.fillStyle = nodeGrad;
+          c.beginPath();
+          c.arc(22, -4, 8, 0, Math.PI * 2);
+          c.fill();
+          c.strokeStyle = '#fef08a';
+          c.lineWidth = 1.2;
+          c.stroke();
+
+          c.restore();
+        }
+        c.restore();
+      });
+    }
+
+    function getBirdBodySprite(bird) {
+      const key = `body_v2_${bird.id}`;
+      return getBakedSprite(key, 170, 210, (c, w, h) => {
+        c.save();
+        c.translate(w / 2, h * 0.52);
+
+        if (bird.tier >= 4) {
+          for (let s of [-1, 1]) {
+            c.save();
+            c.scale(s, 1);
+            const tGrad = c.createLinearGradient(0, 15, 30, 84);
+            tGrad.addColorStop(0, bird.secondary);
+            tGrad.addColorStop(0.6, bird.primary);
+            tGrad.addColorStop(1, '#ffffff');
+            c.beginPath();
+            c.moveTo(4, 18);
+            c.quadraticCurveTo(34, 50, 24, 86);
+            c.quadraticCurveTo(10, 58, 2, 34);
+            c.closePath();
+            c.fillStyle = tGrad;
+            c.fill();
+            c.strokeStyle = '#fff';
+            c.lineWidth = 1.3;
+            c.stroke();
+            c.restore();
+          }
+        }
+
+        const hullGrad = c.createLinearGradient(-30, -68, 30, 58);
+        hullGrad.addColorStop(0, '#ffffff');
+        hullGrad.addColorStop(0.3, '#e2e8f0');
+        hullGrad.addColorStop(0.65, '#475569');
+        hullGrad.addColorStop(1, '#0f172a');
+
+        c.beginPath();
+        c.moveTo(0, -72);
+        c.lineTo(17, -24);
+        c.lineTo(30, 12);
+        c.lineTo(15, 50);
+        c.lineTo(0, 40);
+        c.lineTo(-15, 50);
+        c.lineTo(-30, 12);
+        c.lineTo(-17, -24);
+        c.closePath();
+        c.shadowColor = 'rgba(0,0,0,0.75)';
+        c.shadowBlur = 12;
+        c.fillStyle = hullGrad;
+        c.fill();
+        c.shadowBlur = 0;
+        c.lineWidth = 2.2;
+        c.strokeStyle = bird.secondary;
+        c.stroke();
+
+        c.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+        c.lineWidth = 1;
+        c.beginPath();
+        c.moveTo(0, -70);
+        c.lineTo(0, 38);
+        c.stroke();
+
+        for (let s of [-1, 1]) {
+          c.save();
+          c.scale(s, 1);
+          const goldGrad = c.createLinearGradient(6, -32, 26, 26);
+          goldGrad.addColorStop(0, '#fef9c3');
+          goldGrad.addColorStop(0.45, bird.secondary);
+          goldGrad.addColorStop(1, '#92400e');
+          c.beginPath();
+          c.moveTo(7, -34);
+          c.lineTo(25, -4);
+          c.lineTo(20, 28);
+          c.lineTo(8, 17);
+          c.closePath();
+          c.fillStyle = goldGrad;
+          c.fill();
+          c.strokeStyle = '#ffffff';
+          c.lineWidth = 1.1;
+          c.stroke();
+          c.restore();
+        }
+
+        const coreGrad = c.createRadialGradient(-2, -12, 1, 0, -8, 20);
+        coreGrad.addColorStop(0, '#ffffff');
+        coreGrad.addColorStop(0.4, bird.primary);
+        coreGrad.addColorStop(0.85, '#1e3a8a');
+        coreGrad.addColorStop(1, '#090d16');
+        c.beginPath();
+        c.ellipse(0, -8, 9.5, 21, 0, 0, Math.PI * 2);
+        c.fillStyle = coreGrad;
+        c.fill();
+        c.lineWidth = 2;
+        c.strokeStyle = '#e0f2fe';
+        c.stroke();
+
+        c.fillStyle = 'rgba(255,255,255,0.75)';
+        c.beginPath();
+        c.ellipse(-3, -14, 2.2, 8, -0.15, 0, Math.PI * 2);
+        c.fill();
+
+        c.restore();
+      });
+    }
+
+    function getEnemySprite(type) {
+      const key = `enemy_v2_${type}`;
+      return getBakedSprite(key, 136, 136, (c, w, h) => {
+        c.save();
+        c.translate(w / 2, h / 2);
+
+        if (type === 'mecha_fighter') {
+          for (let s of [-1, 1]) {
+            c.save();
+            c.scale(s, 1);
+            const wGrad = c.createLinearGradient(0, -14, 50, 26);
+            wGrad.addColorStop(0, '#334155');
+            wGrad.addColorStop(0.45, '#dc2626');
+            wGrad.addColorStop(1, '#fbbf24');
+            c.beginPath();
+            c.moveTo(8, -16);
+            c.lineTo(50, 8);
+            c.lineTo(38, 28);
+            c.lineTo(10, 14);
+            c.closePath();
+            c.fillStyle = wGrad;
+            c.fill();
+            c.strokeStyle = '#fecaca';
+            c.lineWidth = 1.6;
+            c.stroke();
+
+            c.fillStyle = '#fde047';
+            c.fillRect(36, 16, 4, 14);
+            c.restore();
+          }
+          const bGrad = c.createLinearGradient(-16, -34, 16, 36);
+          bGrad.addColorStop(0, '#f8fafc');
+          bGrad.addColorStop(0.45, '#475569');
+          bGrad.addColorStop(1, '#0f172a');
+          c.beginPath();
+          c.moveTo(0, 36);
+          c.lineTo(19, -8);
+          c.lineTo(11, -34);
+          c.lineTo(-11, -34);
+          c.lineTo(-19, -8);
+          c.closePath();
+          c.fillStyle = bGrad;
+          c.fill();
+          c.strokeStyle = '#fb7185';
+          c.lineWidth = 2;
+          c.stroke();
+        } else if (type === 'void_pod') {
+          const shell = c.createRadialGradient(-10, -12, 4, 0, 0, 38);
+          shell.addColorStop(0, '#f0abfc');
+          shell.addColorStop(0.45, '#7e22ce');
+          shell.addColorStop(0.85, '#3b0764');
+          shell.addColorStop(1, '#1e1b4b');
+          c.beginPath();
+          c.arc(0, 0, 34, 0, Math.PI * 2);
+          c.fillStyle = shell;
+          c.fill();
+          c.lineWidth = 2.5;
+          c.strokeStyle = '#a3e635';
+          c.stroke();
+
+          for (let a = 0; a < Math.PI * 2; a += Math.PI / 3) {
+            c.save();
+            c.rotate(a);
+            c.beginPath();
+            c.moveTo(-5, -31);
+            c.lineTo(0, -44);
+            c.lineTo(5, -31);
+            c.closePath();
+            c.fillStyle = '#bef264';
+            c.fill();
+            c.restore();
+          }
+        } else if (type === 'heavy_turret') {
+          const metal = c.createLinearGradient(-36, -28, 36, 28);
+          metal.addColorStop(0, '#cbd5e1');
+          metal.addColorStop(0.45, '#334155');
+          metal.addColorStop(1, '#090d16');
+          c.beginPath();
+          c.roundRect(-36, -26, 72, 52, 14);
+          c.fillStyle = metal;
+          c.fill();
+          c.lineWidth = 2.5;
+          c.strokeStyle = '#fb923c';
+          c.stroke();
+
+          c.fillStyle = '#f97316';
+          c.fillRect(-16, -16, 32, 6);
+
+          for (let s of [-1, 1]) {
+            const barrelGrad = c.createLinearGradient(0, 10, 0, 36);
+            barrelGrad.addColorStop(0, '#475569');
+            barrelGrad.addColorStop(0.6, '#ea580c');
+            barrelGrad.addColorStop(1, '#fef08a');
+            c.fillStyle = barrelGrad;
+            c.beginPath();
+            c.roundRect(s * 24 - 6.5, 10, 13, 25, 4);
+            c.fill();
+            c.strokeStyle = '#fed7aa';
+            c.lineWidth = 1;
+            c.stroke();
+          }
+        } else {
+          for (let s of [-1, 1]) {
+            c.save();
+            c.scale(s, 1);
+            const wingG = c.createLinearGradient(10, -10, 48, 16);
+            wingG.addColorStop(0, '#5b21b6');
+            wingG.addColorStop(0.6, '#9333ea');
+            wingG.addColorStop(1, '#e879f9');
+            c.beginPath();
+            c.moveTo(10, -10);
+            c.quadraticCurveTo(48, -26, 44, 16);
+            c.lineTo(12, 14);
+            c.closePath();
+            c.fillStyle = wingG;
+            c.fill();
+            c.strokeStyle = '#f5d0fe';
+            c.lineWidth = 1.6;
+            c.stroke();
+            c.restore();
+          }
+          const core = c.createRadialGradient(-4, -6, 2, 0, 0, 25);
+          core.addColorStop(0, '#ffffff');
+          core.addColorStop(0.35, '#f43f5e');
+          core.addColorStop(0.8, '#6b21a8');
+          core.addColorStop(1, '#1e1b4b');
+          c.beginPath();
+          c.arc(0, 0, 23, 0, Math.PI * 2);
+          c.fillStyle = core;
+          c.fill();
+          c.strokeStyle = '#fde047';
+          c.lineWidth = 1.8;
+          c.stroke();
+        }
+        c.restore();
+      });
+    }
+
+    function getBossBodySprite(spec) {
+      const key = `boss_body_v2_${spec.type}_${spec.tier}`;
+      return getBakedSprite(key, 340, 280, (c, w, h) => {
+        c.save();
+        c.translate(w / 2, h * 0.54);
+
+        const bodyGrad = c.createRadialGradient(-24, -30, 12, 0, 0, 118);
+        bodyGrad.addColorStop(0, '#ffffff');
+        bodyGrad.addColorStop(0.18, spec.primary);
+        bodyGrad.addColorStop(0.68, '#1e1b4b');
+        bodyGrad.addColorStop(1, '#050811');
+
+        if (spec.type === 'abyss_octopus') {
+          for (let s of [-1, 1]) {
+            c.save();
+            c.scale(s, 1);
+            c.beginPath();
+            c.moveTo(64, -22);
+            c.quadraticCurveTo(116, -42, 98, 18);
+            c.quadraticCurveTo(80, 12, 68, 6);
+            c.closePath();
+            c.fillStyle = spec.primary + 'aa';
+            c.fill();
+            c.strokeStyle = spec.accent;
+            c.lineWidth = 2;
+            c.stroke();
+            c.restore();
+          }
+
+          c.beginPath();
+          c.moveTo(-82, 14);
+          c.bezierCurveTo(-102, -56, -44, -92, 0, -88);
+          c.bezierCurveTo(44, -92, 102, -56, 82, 14);
+          c.quadraticCurveTo(46, 38, 0, 34);
+          c.quadraticCurveTo(-46, 38, -82, 14);
+          c.closePath();
+          c.fillStyle = bodyGrad;
+          c.fill();
+          c.lineWidth = 3.8;
+          c.strokeStyle = '#d8b4fe';
+          c.stroke();
+
+          for (let rx = -54; rx <= 54; rx += 27) {
+            for (let ry = -48; ry <= 4; ry += 22) {
+              const spotG = c.createRadialGradient(rx, ry, 1, rx, ry, 8);
+              spotG.addColorStop(0, '#fef08a');
+              spotG.addColorStop(0.5, 'rgba(232, 121, 249, 0.45)');
+              spotG.addColorStop(1, 'rgba(232, 121, 249, 0)');
+              c.fillStyle = spotG;
+              c.beginPath();
+              c.arc(rx + (ry % 44 === 0 ? 8 : 0), ry, 8, 0, Math.PI * 2);
+              c.fill();
+            }
+          }
+
+          for (let s of [-1, 1]) {
+            c.save();
+            c.scale(s, 1);
+            const hornGrad = c.createLinearGradient(25, -45, 70, -102);
+            hornGrad.addColorStop(0, '#92400e');
+            hornGrad.addColorStop(0.5, '#fbbf24');
+            hornGrad.addColorStop(1, '#fef9c3');
+            c.beginPath();
+            c.moveTo(36, -58);
+            c.quadraticCurveTo(72, -78, 62, -108);
+            c.quadraticCurveTo(46, -86, 22, -70);
+            c.closePath();
+            c.fillStyle = hornGrad;
+            c.fill();
+            c.strokeStyle = '#ffffff';
+            c.lineWidth = 1.6;
+            c.stroke();
+            c.restore();
+          }
+
+          c.beginPath();
+          c.moveTo(-24, -76);
+          c.lineTo(-18, -100);
+          c.lineTo(-7, -86);
+          c.lineTo(0, -106);
+          c.lineTo(7, -86);
+          c.lineTo(18, -100);
+          c.lineTo(24, -76);
+          c.closePath();
+          c.fillStyle = '#facc15';
+          c.fill();
+          c.strokeStyle = '#fef9c3';
+          c.lineWidth = 1.8;
+          c.stroke();
+
+        } else if (spec.type === 'lava_tortoise' || spec.type === 'world_turtle') {
+          for (let i = 0; i < 10; i++) {
+            const ang = (i * Math.PI * 2) / 10;
+            c.save();
+            c.rotate(ang);
+            c.beginPath();
+            c.moveTo(-8, -66);
+            c.lineTo(0, -84);
+            c.lineTo(8, -66);
+            c.closePath();
+            c.fillStyle = spec.accent;
+            c.fill();
+            c.restore();
+          }
+
+          c.beginPath();
+          c.ellipse(0, -8, 92, 68, 0, 0, Math.PI * 2);
+          c.fillStyle = bodyGrad;
+          c.fill();
+          c.lineWidth = 4.2;
+          c.strokeStyle = spec.accent;
+          c.stroke();
+
+          const plates = [[0, -30], [-40, -14], [40, -14], [-28, 22], [28, 22]];
+          plates.forEach(([px, py]) => {
+            const pGrad = c.createRadialGradient(px - 4, py - 4, 2, px, py, 22);
+            pGrad.addColorStop(0, '#fef08a');
+            pGrad.addColorStop(0.5, spec.type === 'lava_tortoise' ? '#f97316' : '#10b981');
+            pGrad.addColorStop(1, '#1e1b4b');
+
+            c.beginPath();
+            for (let i = 0; i < 6; i++) {
+              const a = (i * Math.PI) / 3;
+              const vx = px + Math.cos(a) * 21;
+              const vy = py + Math.sin(a) * 17;
+              if (i === 0) c.moveTo(vx, vy); else c.lineTo(vx, vy);
+            }
+            c.closePath();
+            c.fillStyle = pGrad;
+            c.fill();
+            c.strokeStyle = '#fef9c3';
+            c.lineWidth = 2.2;
+            c.stroke();
+          });
+
+        } else if (spec.type === 'goblin_warlord') {
+          for (let s of [-1, 1]) {
+            c.save();
+            c.scale(s, 1);
+            c.beginPath();
+            c.moveTo(42, -24);
+            c.lineTo(102, -44);
+            c.lineTo(56, 6);
+            c.closePath();
+            c.fillStyle = '#22c55e';
+            c.fill();
+            c.strokeStyle = '#bbf7d0';
+            c.lineWidth = 2.2;
+            c.stroke();
+
+            c.beginPath();
+            c.arc(54, 18, 22, 0, Math.PI * 2);
+            c.fillStyle = '#334155';
+            c.fill();
+            c.strokeStyle = '#fbbf24';
+            c.lineWidth = 2.5;
+            c.stroke();
+            c.restore();
+          }
+          c.beginPath();
+          c.arc(0, -12, 60, 0, Math.PI * 2);
+          c.fillStyle = bodyGrad;
+          c.fill();
+          c.beginPath();
+          c.arc(0, -24, 62, Math.PI, 0);
+          c.fillStyle = '#fbbf24';
+          c.fill();
+          c.strokeStyle = '#fef9c3';
+          c.lineWidth = 2.8;
+          c.stroke();
+
+        } else {
+          c.beginPath();
+          c.moveTo(0, -86);
+          c.lineTo(78, -44);
+          c.lineTo(88, 20);
+          c.lineTo(38, 48);
+          c.lineTo(-38, 48);
+          c.lineTo(-88, 20);
+          c.lineTo(-78, -44);
+          c.closePath();
+          c.fillStyle = bodyGrad;
+          c.fill();
+          c.lineWidth = 3.8;
+          c.strokeStyle = spec.accent;
+          c.stroke();
+
+          c.shadowColor = '#fde047';
+          c.shadowBlur = 10;
+          c.strokeStyle = '#fef08a';
+          c.lineWidth = 3.2;
+          c.beginPath();
+          c.moveTo(-46, -34); c.lineTo(-16, -8); c.lineTo(-30, 24);
+          c.moveTo(46, -34); c.lineTo(16, -8); c.lineTo(30, 24);
+          c.moveTo(0, -68); c.lineTo(0, -42);
+          c.stroke();
+          c.shadowBlur = 0;
+        }
+        c.restore();
+      });
+    }
+
+    // =========================================================================
+    // 5. 遊戲核心狀態與畫布初始化
+    // =========================================================================
+    const canvas = document.getElementById('game-canvas');
+    const ctx = canvas.getContext('2d');
+    const shell = document.getElementById('game-shell');
+
+    let W = 390;
+    let H = 844;
+    let DPR = Math.min(window.devicePixelRatio || 1, 2);
+
+    function resizeCanvas() {
+      const rect = shell.getBoundingClientRect();
+      W = rect.width || 390;
+      H = rect.height || 844;
+      DPR = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.floor(W * DPR);
+      canvas.height = Math.floor(H * DPR);
+      ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+      if (state && state.mode === 'QUIZ') {
+        layoutQuizTargets();
+      }
+    }
+    window.addEventListener('resize', resizeCanvas);
+
+    const state = {
+      mode: 'START', // START, PLAYING, QUIZ, BOSS_DYING, EVOLUTION, PAUSED, GAMEOVER
+      pausedPrevMode: 'PLAYING',
+      time: 0,
+      score: 0,
+      combo: 0,
+      stageIndex: 0,
+      muted: false,
+      screenShake: 0,
+      flashAlpha: 0,
+      flashColor: '#ffffff',
+      bird: BIRD_EVOLUTIONS[0],
+      player: {
+        x: 195,
+        y: 680,
+        targetX: 195,
+        targetY: 680,
+        bankAngle: 0,
+        hp: 160,
+        maxHp: 160,
+        invuln: 0,
+        shootTimer: 0,
+        dotType: null,
+        dotTimer: 0,
+        dotTickAccum: 0
+      },
+      waveTimer: 0,
+      wavesSpawned: 0,
+      maxWavesBeforeBoss: 3,
+      stageElapsed: 0,
+      minStageTimeBeforeBoss: 16.0,
+      capsuleTimer: 2.2,
+      goldCapsulesSpawnedInStage: 0,
+      bossSpawned: false,
+      bossDyingTimer: 0,
+      bossExamCooldown: 14.0,
+      learnedWords: [],
+      goldExamPool: [],
+      bossTestedWords: new Set(),
+      pendingRetryWord: null,
+      bullets: [],
+      enemyBullets: [],
+      enemies: [],
+      bosses: [],
+      capsules: [],
+      missiles: [],
+      railguns: [],
+      particles: [],
+      shockwaves: [],
+      floatingTexts: [],
+      stars: [],
+      asteroids: [],
+      quiz: {
+        type: 'GREEN',
+        wordObj: null,
+        timer: 12.0,
+        maxTimer: 12.0,
+        typedIndex: 0,
+        targets: []
+      }
+    };
+
+    function initSpaceEnvironment() {
+      state.stars = [];
+      for (let i = 0; i < 85; i++) {
+        state.stars.push({
+          x: Math.random() * W,
+          y: Math.random() * H,
+          r: Math.random() * 1.8 + 0.5,
+          speed: Math.random() * 45 + 18,
+          alpha: Math.random() * 0.7 + 0.3,
+          hue: Math.random() < 0.3 ? '#38bdf8' : (Math.random() < 0.5 ? '#fef08a' : '#ffffff')
+        });
+      }
+      state.asteroids = [];
+      for (let i = 0; i < 6; i++) {
+        state.asteroids.push({
+          x: Math.random() * W,
+          y: Math.random() * H,
+          r: Math.random() * 14 + 8,
+          speed: Math.random() * 22 + 12,
+          rot: Math.random() * Math.PI * 2,
+          rotSpeed: (Math.random() - 0.5) * 0.8
+        });
+      }
+    }
+
+    // =========================================================================
+    // 6. 雙重真人美式發音引擎 ＋ 合成音效系統
+    // =========================================================================
+    let audioCtx = null;
+    const sharedVoiceAudio = new Audio();
+    sharedVoiceAudio.preload = 'auto';
+    let audioUnlocked = false;
+
+    function unlockAudio() {
+      if (!audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (AudioContext) audioCtx = new AudioContext();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
+      if (!audioUnlocked) {
+        audioUnlocked = true;
+        try {
+          sharedVoiceAudio.src = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
+          sharedVoiceAudio.play().then(() => sharedVoiceAudio.pause()).catch(() => {});
+        } catch (e) {}
+      }
+    }
+
+    function playTone(freq, type = 'sine', duration = 0.12, gainVal = 0.12, endFreq = null) {
+      if (state.muted) return;
+      unlockAudio();
+      if (!audioCtx) return;
+      try {
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        if (endFreq) osc.frequency.exponentialRampToValueAtTime(endFreq, now + duration);
+        gain.gain.setValueAtTime(gainVal, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + duration);
+      } catch (e) {}
+    }
+
+    function speakWord(wordText) {
+      if (state.muted || !wordText) return;
+      unlockAudio();
+      const clean = wordText.trim().toLowerCase();
+
+      let fallbackTriggered = false;
+      const runSpeechSynthesis = () => {
+        if (fallbackTriggered) return;
+        fallbackTriggered = true;
+        try {
+          if ('speechSynthesis' in window) {
+            window.speechSynthesis.cancel();
+            const utter = new SpeechSynthesisUtterance(clean);
+            utter.lang = 'en-US';
+            utter.rate = 0.92;
+            utter.pitch = 1.02;
+            const voices = window.speechSynthesis.getVoices();
+            const usVoice = voices.find(v => v.lang && v.lang.includes('en-US'));
+            if (usVoice) utter.voice = usVoice;
+            window.speechSynthesis.speak(utter);
+          }
+        } catch (e) {}
+      };
+
+      try {
+        sharedVoiceAudio.pause();
+        sharedVoiceAudio.currentTime = 0;
+        sharedVoiceAudio.src = `https://dict.youdao.com/dictvoice?audio=${encodeURIComponent(clean)}&type=2`;
+        let started = false;
+        sharedVoiceAudio.onplaying = () => { started = true; };
+        sharedVoiceAudio.onerror = () => runSpeechSynthesis();
+        const playPromise = sharedVoiceAudio.play();
+        if (playPromise && typeof playPromise.catch === 'function') {
+          playPromise.catch(() => runSpeechSynthesis());
+        }
+        setTimeout(() => {
+          if (!started && sharedVoiceAudio.paused) {
+            runSpeechSynthesis();
+          }
+        }, 450);
+      } catch (e) {
+        runSpeechSynthesis();
+      }
+    }
+
+    // =========================================================================
+    // 7. UI 更新與輔助功能
+    // =========================================================================
+    function addFloatingText(x, y, text, color = '#fbbf24', size = 15) {
+      state.floatingTexts.push({ x, y, text, color, size, life: 1.1, maxLife: 1.1 });
+    }
+
+    function spawnExplosion(x, y, color = '#fb923c', count = 18, speedScale = 1) {
+      for (let i = 0; i < count; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = (Math.random() * 140 + 40) * speedScale;
+        state.particles.push({
+          x, y,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd,
+          r: Math.random() * 4 + 2,
+          color: i % 3 === 0 ? '#ffffff' : (i % 2 === 0 ? color : '#fde047'),
+          life: Math.random() * 0.45 + 0.25,
+          maxLife: 0.7
+        });
+      }
+    }
+
+    function applyPlayerDot(type) {
+      state.player.dotType = type;
+      state.player.dotTimer = 4.0;
+      state.player.dotTickAccum = 0;
+      if (type === 'poison') {
+        addFloatingText(state.player.x, state.player.y - 46, '🧪 劇毒腐蝕！持續掉血', '#a3e635', 14);
+        playTone(190, 'sawtooth', 0.22, 0.14, 110);
+      } else {
+        addFloatingText(state.player.x, state.player.y - 46, '🔥 烈焰燃燒！持續掉血', '#fb923c', 14);
+        playTone(230, 'sawtooth', 0.22, 0.14, 130);
+      }
+      updateHUD();
+    }
+
+    function cleansePlayerDot() {
+      if (state.player.dotType) {
+        const wasPoison = state.player.dotType === 'poison';
+        state.player.dotType = null;
+        state.player.dotTimer = 0;
+        addFloatingText(
+          state.player.x,
+          state.player.y - 52,
+          wasPoison ? '✨ 毒素已淨化！' : '✨ 烈焰已撲滅！',
+          '#6ee7b7',
+          15
+        );
+      }
+    }
+
+    function updateHUD() {
+      document.getElementById('hud-score').textContent = String(Math.floor(state.score)).padStart(6, '0');
+      const cfg = STAGE_CONFIGS[state.stageIndex] || STAGE_CONFIGS[0];
+      document.getElementById('hud-stage-badge').textContent = `STAGE ${String(cfg.stage).padStart(2, '0')} / 10`;
+      document.getElementById('hud-combo-badge').textContent = state.combo > 1 ? `COMBO ×${state.combo}` : cfg.rankTitle;
+      document.getElementById('hud-vocab-count').textContent = state.learnedWords.length;
+
+      const pct = Math.max(0, Math.min(100, Math.round((state.player.hp / state.player.maxHp) * 100)));
+      const bar = document.getElementById('hud-shield-bar');
+      bar.style.width = `${pct}%`;
+      if (state.player.dotType === 'poison') {
+        bar.className = 'h-full rounded-sm transition-all duration-150 bg-gradient-to-r from-lime-600 via-lime-400 to-yellow-300';
+      } else if (state.player.dotType === 'burn') {
+        bar.className = 'h-full rounded-sm transition-all duration-150 bg-gradient-to-r from-red-600 via-orange-500 to-amber-300';
+      } else if (pct <= 30) {
+        bar.className = 'h-full rounded-sm transition-all duration-150 bg-gradient-to-r from-rose-600 to-amber-400';
+      } else {
+        bar.className = 'h-full rounded-sm transition-all duration-150 bg-gradient-to-r from-emerald-500 via-teal-400 to-cyan-300';
+      }
+      document.getElementById('hud-shield-text').textContent = `${pct}%`;
+
+      const statusBar = document.getElementById('hud-status-bar');
+      if (state.player.dotType && state.player.dotTimer > 0) {
+        statusBar.classList.remove('hidden');
+        if (state.player.dotType === 'poison') {
+          statusBar.className = 'flex items-center justify-between px-2 py-0.5 rounded-lg text-[11px] font-extrabold bg-lime-950/85 border border-lime-400/60 text-lime-300';
+          document.getElementById('hud-status-text').textContent = '🧪 劇毒腐蝕中！快吃綠色膠囊淨化';
+        } else {
+          statusBar.className = 'flex items-center justify-between px-2 py-0.5 rounded-lg text-[11px] font-extrabold bg-orange-950/85 border border-orange-400/60 text-orange-300';
+          document.getElementById('hud-status-text').textContent = '🔥 烈焰燃燒中！快吃綠色膠囊淨化';
+        }
+        document.getElementById('hud-status-timer').textContent = `${state.player.dotTimer.toFixed(1)}s`;
+      } else {
+        statusBar.classList.add('hidden');
+      }
+
+      document.getElementById('hud-bird-tier').textContent = state.bird.tierLabel;
+      document.getElementById('hud-bird-name').textContent = state.bird.name;
+      document.getElementById('hud-gold-pool').textContent = `💛 軌道炮彈匣: ${state.goldExamPool.length} 字`;
+
+      const bossContainer = document.getElementById('boss-hud-container');
+      const activeBosses = state.bosses.filter(b => b.hp > 0);
+      if (activeBosses.length > 0) {
+        bossContainer.classList.remove('hidden');
+        bossContainer.classList.add('flex');
+        const b1 = activeBosses[0];
+        const p1 = Math.max(0, Math.ceil((b1.hp / b1.maxHp) * 100));
+        document.getElementById('boss-name-1').textContent = `👑 ${b1.name}`;
+        document.getElementById('boss-hp-text-1').textContent = `${p1}%`;
+        document.getElementById('boss-hp-bar-1').style.width = `${p1}%`;
+
+        if (activeBosses.length > 1) {
+          const b2 = activeBosses[1];
+          const p2 = Math.max(0, Math.ceil((b2.hp / b2.maxHp) * 100));
+          document.getElementById('boss-hud-2').classList.remove('hidden');
+          document.getElementById('boss-name-2').textContent = `👺 ${b2.name}`;
+          document.getElementById('boss-hp-text-2').textContent = `${p2}%`;
+          document.getElementById('boss-hp-bar-2').style.width = `${p2}%`;
+        } else {
+          document.getElementById('boss-hud-2').classList.add('hidden');
+        }
+      } else {
+        bossContainer.classList.add('hidden');
+        bossContainer.classList.remove('flex');
+      }
+    }
+
+    function showBanner(sub, title) {
+      const el = document.getElementById('stage-banner');
+      document.getElementById('banner-sub').textContent = sub;
+      document.getElementById('banner-title').textContent = title;
+      el.classList.remove('hidden');
+      clearTimeout(el._tid);
+      el._tid = setTimeout(() => el.classList.add('hidden'), 2200);
+    }
+
+    function recordLearnedWord(wordObj) {
+      if (!wordObj) return;
+      if (!state.learnedWords.some(w => w.en === wordObj.en)) {
+        state.learnedWords.push(wordObj);
+        updateHUD();
+      }
+    }
+
+    // =========================================================================
+    // 8. 關卡與波次生成
+    // =========================================================================
+    function startStage(idx) {
+      state.stageIndex = idx;
+      state.wavesSpawned = 0;
+      state.maxWavesBeforeBoss = idx < 3 ? 3 : 4;
+      state.stageElapsed = 0;
+      state.minStageTimeBeforeBoss = idx < 3 ? 16.0 : 18.0;
+      state.waveTimer = 1.0;
+      state.capsuleTimer = 1.8;
+      state.goldCapsulesSpawnedInStage = 0;
+      state.bossSpawned = false;
+      state.bosses = [];
+      state.enemies = [];
+      state.enemyBullets = [];
+      state.pendingRetryWord = null;
+      state.bossExamCooldown = 14.0;
+      const cfg = STAGE_CONFIGS[idx];
+      showBanner(`STAGE ${cfg.stage} / 10`, `${cfg.bosses[0].name} 領域`);
+      updateHUD();
+    }
+
+    function spawnEnemyWave() {
+      const types = ['mecha_fighter', 'void_pod', 'heavy_turret', 'plasma_wing'];
+      const count = Math.min(6, 3 + Math.floor(state.stageIndex / 2));
+      const baseType = types[(state.wavesSpawned + state.stageIndex) % types.length];
+      const spacing = (W - 76) / Math.max(1, count - 1);
+      const hpScale = 1 + state.stageIndex * 0.25;
+
+      for (let i = 0; i < count; i++) {
+        const x = count === 1 ? W / 2 : 38 + i * spacing;
+        const y = -45 - (i % 2) * 32;
+        const t = i % 2 === 0 ? baseType : types[(state.stageIndex + i) % types.length];
+        const hazard = t === 'void_pod' ? 'poison' : (t === 'heavy_turret' ? 'burn' : null);
+        state.enemies.push({
+          type: t,
+          hazard,
+          x, y,
+          baseX: x,
+          phase: i * 0.85,
+          vy: 56 + state.stageIndex * 3.8,
+          hp: Math.round(48 * hpScale),
+          maxHp: Math.round(48 * hpScale),
+          shootTimer: 1.0 + i * 0.35,
+          hitFlash: 0
+        });
+      }
+      state.wavesSpawned++;
+    }
+
+    function spawnWordCapsule(forceType = null, specificWord = null) {
+      if (state.capsules.length >= 1) return;
+      let type = forceType;
+      if (!type) {
+        if (state.player.dotType || state.player.hp < state.player.maxHp * 0.65) {
+          type = Math.random() < 0.62 ? 'GREEN' : 'GOLD';
+        } else if (state.goldCapsulesSpawnedInStage < 2) {
+          type = 'GOLD';
+        } else {
+          type = Math.random() < 0.45 ? 'GREEN' : 'GOLD';
+        }
+      }
+      if (type === 'GOLD') state.goldCapsulesSpawnedInStage++;
+
+      let wordObj = specificWord;
+      if (!wordObj) {
+        const pool = type === 'GREEN' ? EASY_WORDS : GOLD_WORDS;
+        const unlearned = pool.filter(w => !state.learnedWords.some(lw => lw.en === w.en));
+        const pickPool = unlearned.length > 0 ? unlearned : pool;
+        wordObj = pickPool[Math.floor(Math.random() * pickPool.length)];
+      }
+
+      const x = Math.max(76, Math.min(W - 76, Math.random() * (W - 152) + 76));
+      state.capsules.push({
+        type,
+        wordObj,
+        x,
+        y: -48,
+        vy: 82,
+        pulse: 0
+      });
+    }
+
+    function spawnStageBosses() {
+      state.bossSpawned = true;
+      const cfg = STAGE_CONFIGS[state.stageIndex];
+      const count = cfg.bosses.length;
+      cfg.bosses.forEach((spec, idx) => {
+        const scaledHp = Math.round(spec.hp * 1.8);
+        const startX = count === 1 ? W * 0.5 : (idx === 0 ? W * 0.32 : W * 0.68);
+        state.bosses.push({
+          ...spec,
+          x: startX,
+          y: -110,
+          targetY: count === 1 ? 195 : (idx === 0 ? 185 : 225),
+          hp: scaledHp,
+          maxHp: scaledHp,
+          vx: (idx === 0 ? 1 : -1) * (58 + state.stageIndex * 4),
+          phase: idx * 1.7,
+          shootTimer: 1.5 + idx * 0.6,
+          summonTimer: 4.5 + idx * 2.5,
+          attackAnim: 0,
+          hitFlash: 0
+        });
+      });
+      state.bossExamCooldown = 11.5;
+      showBanner('WARNING • GIANT BEAST DETECTED', cfg.bosses.map(b => b.name).join(' & '));
+      playTone(130, 'sawtooth', 0.45, 0.2, 65);
+      updateHUD();
+    }
+
+    // =========================================================================
+    // 9. 單字試煉系統（防呆干擾項 ＋ 防連點鎖定）
+    // =========================================================================
+    function openChoiceQuiz(type, wordObj) {
+      state.mode = 'QUIZ';
+      state.quiz.type = type;
+      state.quiz.wordObj = wordObj;
+      state.quiz.timer = 12.0;
+      state.quiz.maxTimer = 12.0;
+      state.quiz.typedIndex = 0;
+
+      const panel = document.getElementById('quiz-panel');
+      const hudRect = document.getElementById('top-hud').getBoundingClientRect();
+      panel.style.top = `${Math.round(hudRect.bottom + 6)}px`;
+      panel.classList.remove('hidden', 'quiz-panel-green', 'quiz-panel-gold', 'quiz-panel-boss');
+
+      const badge = document.getElementById('quiz-mode-badge');
+      const inst = document.getElementById('quiz-instruction');
+      document.getElementById('quiz-letter-slots').classList.add('hidden');
+
+      if (type === 'GREEN') {
+        panel.classList.add('quiz-panel-green');
+        badge.className = 'px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-emerald-500/25 border border-emerald-400/50 text-emerald-200';
+        badge.textContent = '💚 護盾修復＋狀態淨化 (+55 SHIELD)';
+        inst.textContent = '🎯 聽發音看中文，點擊正確單字立即回血並淨化中毒/燃燒！';
+      } else {
+        panel.classList.add('quiz-panel-gold');
+        badge.className = 'px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-amber-500/25 border border-amber-400/50 text-amber-200';
+        badge.textContent = '💛 金色軌道炮轟炸 • 收錄首領考題';
+        inst.textContent = '⚡ 點擊正確單字召喚五道軌道炮破甲，並記住此字迎戰首領！';
+      }
+
+      document.getElementById('quiz-zh-word').textContent = wordObj.zh;
+      document.getElementById('quiz-pos').textContent = `(${wordObj.pos})`;
+      document.getElementById('quiz-timer').textContent = '12.0s';
+      document.getElementById('quiz-bottom-hint').classList.remove('hidden');
+
+      const pool = type === 'GREEN' ? EASY_WORDS : GOLD_WORDS;
+      let distractors = pool
+        .filter(w => w.en !== wordObj.en && Math.abs(w.en.length - wordObj.en.length) <= 2)
+        .sort(() => Math.random() - 0.5)
+        .slice(0, 2);
+
+      if (distractors.length < 2) {
+        const extra = ALL_WORDS
+          .filter(w => w.en !== wordObj.en && !distractors.some(d => d.en === w.en))
+          .sort(() => Math.random() - 0.5)
+          .slice(0, 2 - distractors.length);
+        distractors = distractors.concat(extra);
+      }
+
+      const options = [wordObj, ...distractors].sort(() => Math.random() - 0.5);
+
+      state.quiz.targets = options.map((opt, idx) => ({
+        id: idx,
+        isWordCard: true,
+        label: opt.en,
+        isCorrect: opt.en === wordObj.en,
+        eliminated: false,
+        targeted: false,
+        x: W / 2,
+        y: H * 0.55 + idx * 62,
+        w: Math.min(280, W - 56),
+        h: 48,
+        r: 24
+      }));
+
+      layoutQuizTargets();
+      speakWord(wordObj.en);
+    }
+
+    function startBossSpellingExam() {
+      let wordObj = state.pendingRetryWord;
+      state.pendingRetryWord = null;
+
+      if (!wordObj) {
+        const untested = state.goldExamPool.filter(w => !state.bossTestedWords.has(w.en));
+        if (untested.length > 0) {
+          wordObj = untested[Math.floor(Math.random() * untested.length)];
+        } else if (state.goldExamPool.length > 0) {
+          wordObj = state.goldExamPool[Math.floor(Math.random() * state.goldExamPool.length)];
+        } else {
+          const fallbackPool = GOLD_WORDS.filter(w => !state.bossTestedWords.has(w.en));
+          const pickFrom = fallbackPool.length > 0 ? fallbackPool : GOLD_WORDS;
+          wordObj = pickFrom[Math.floor(Math.random() * pickFrom.length)];
+        }
+      }
+
+      state.mode = 'QUIZ';
+      state.quiz.type = 'BOSS_EXAM';
+      state.quiz.wordObj = wordObj;
+      state.quiz.timer = 16.0;
+      state.quiz.maxTimer = 16.0;
+      state.quiz.typedIndex = 0;
+
+      const panel = document.getElementById('quiz-panel');
+      const hudRect = document.getElementById('top-hud').getBoundingClientRect();
+      panel.style.top = `${Math.round(hudRect.bottom + 6)}px`;
+      panel.classList.remove('hidden', 'quiz-panel-green', 'quiz-panel-gold', 'quiz-panel-boss');
+      panel.classList.add('quiz-panel-boss');
+
+      const badge = document.getElementById('quiz-mode-badge');
+      badge.className = 'px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-rose-500/30 border border-rose-400/60 text-rose-200';
+      badge.textContent = '👺 首領終極考驗 • 無提示完整拼寫';
+
+      document.getElementById('quiz-zh-word').textContent = wordObj.zh;
+      document.getElementById('quiz-pos').textContent = `(${wordObj.pos})`;
+      document.getElementById('quiz-timer').textContent = '16.0s';
+      document.getElementById('quiz-instruction').textContent = '⚠️ 無字母提示！依序拼出完整單字（拼錯首領將回滿血並空投複習膠囊）';
+      document.getElementById('quiz-bottom-hint').classList.remove('hidden');
+
+      const letters = wordObj.en.split('');
+      const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+      const decoyCount = Math.max(2, Math.min(4, 8 - letters.length));
+      const decoys = [];
+      for (let i = 0; i < decoyCount; i++) {
+        decoys.push(alphabet[Math.floor(Math.random() * alphabet.length)]);
+      }
+      const allOrbs = [...letters, ...decoys].sort(() => Math.random() - 0.5);
+
+      state.quiz.targets = allOrbs.map((ch, idx) => ({
+        id: idx,
+        isWordCard: false,
+        label: ch,
+        eliminated: false,
+        targeted: false,
+        x: W / 2,
+        y: H * 0.55,
+        r: 26,
+        pulse: idx * 0.7
+      }));
+
+      renderBossLetterSlots();
+      layoutQuizTargets();
+      speakWord(wordObj.en);
+    }
+
+    function renderBossLetterSlots() {
+      const container = document.getElementById('quiz-letter-slots');
+      container.classList.remove('hidden');
+      const chars = state.quiz.wordObj.en.split('');
+      const slotSizeClass = chars.length >= 8 ? 'w-7 h-8 text-sm' : 'w-8 h-9 text-base';
+      container.innerHTML = chars.map((ch, idx) => {
+        if (idx < state.quiz.typedIndex) {
+          return `<span class="${slotSizeClass} rounded-lg bg-emerald-500/30 border-2 border-emerald-400 text-emerald-200 font-black flex items-center justify-center">${ch}</span>`;
+        } else if (idx === state.quiz.typedIndex) {
+          return `<span class="${slotSizeClass} rounded-lg bg-amber-500/25 border-2 border-amber-400 text-amber-300 font-black flex items-center justify-center animate-pulse">?</span>`;
+        } else {
+          return `<span class="${slotSizeClass} rounded-lg bg-slate-900/90 border border-slate-600 text-slate-500 font-black flex items-center justify-center">_</span>`;
+        }
+      }).join('');
+    }
+
+    function layoutQuizTargets() {
+      const panel = document.getElementById('quiz-panel');
+      if (panel.classList.contains('hidden')) return;
+      const panelRect = panel.getBoundingClientRect();
+      const shellRect = shell.getBoundingClientRect();
+      const safeTop = (panelRect.bottom - shellRect.top) + 14;
+      const safeBottom = H - 96;
+      const availH = Math.max(120, safeBottom - safeTop);
+
+      state.player.targetX = W / 2;
+      state.player.targetY = H - 64;
+      state.player.x = W / 2;
+      state.player.y = H - 64;
+
+      const targets = state.quiz.targets;
+      if (targets.length === 0) return;
+
+      if (targets[0].isWordCard) {
+        const count = targets.length;
+        const cardH = Math.min(48, Math.max(36, Math.floor((availH - (count - 1) * 10) / count)));
+        const gap = Math.min(14, Math.max(8, Math.floor((availH - count * cardH) / Math.max(1, count))));
+        const totalH = count * cardH + (count - 1) * gap;
+        const startY = safeTop + Math.max(4, (availH - totalH) / 2) + cardH / 2;
+        const cardW = Math.min(290, W - 48);
+
+        targets.forEach((t, i) => {
+          t.x = W / 2;
+          t.y = startY + i * (cardH + gap);
+          t.w = cardW;
+          t.h = cardH;
+        });
+      } else {
+        const cols = 4;
+        const rows = Math.ceil(targets.length / cols);
+        const maxRByW = Math.floor((W - 44 - (cols - 1) * 14) / (cols * 2));
+        const maxRByH = Math.floor((availH - (rows - 1) * 14) / (rows * 2));
+        const r = Math.max(18, Math.min(28, maxRByW, maxRByH));
+        const colGap = Math.min(22, Math.max(10, Math.floor((W - 36 - cols * r * 2) / (cols - 1))));
+        const rowGap = Math.min(20, Math.max(10, Math.floor((availH - rows * r * 2) / Math.max(1, rows))));
+        const totalH = rows * r * 2 + (rows - 1) * rowGap;
+        const startY = safeTop + Math.max(4, (availH - totalH) / 2) + r;
+
+        targets.forEach((t, i) => {
+          const row = Math.floor(i / cols);
+          const col = i % cols;
+          const itemsInThisRow = row === rows - 1 ? targets.length - row * cols : cols;
+          const rowW = itemsInThisRow * r * 2 + (itemsInThisRow - 1) * colGap;
+          const startX = (W - rowW) / 2 + r;
+          t.r = r;
+          t.x = startX + col * (r * 2 + colGap);
+          t.y = startY + row * (r * 2 + rowGap);
+        });
+      }
+    }
+
+    function closeQuizPanel() {
+      document.getElementById('quiz-panel').classList.add('hidden');
+      document.getElementById('quiz-bottom-hint').classList.add('hidden');
+      state.quiz.targets = [];
+      state.missiles = [];
+      if (state.mode === 'QUIZ') {
+        state.mode = 'PLAYING';
+      }
+    }
+
+    function fireHomingMissileAtTarget(target) {
+      if (target.eliminated || target.targeted) return;
+      target.targeted = true;
+      playTone(620, 'triangle', 0.14, 0.15, 960);
+      state.missiles.push({
+        x: state.player.x,
+        y: state.player.y - 24,
+        target,
+        speed: 880,
+        trail: []
+      });
+    }
+
+    function onMissileHitTarget(target) {
+      if (target.eliminated || state.mode !== 'QUIZ') return;
+      const wordObj = state.quiz.wordObj;
+
+      if (state.quiz.type === 'GREEN' || state.quiz.type === 'GOLD') {
+        if (target.isCorrect) {
+          target.eliminated = true;
+          spawnExplosion(target.x, target.y, state.quiz.type === 'GREEN' ? '#34d399' : '#fbbf24', 24);
+          playTone(523, 'sine', 0.12, 0.18, 784);
+          setTimeout(() => playTone(784, 'sine', 0.18, 0.18, 1046), 90);
+          recordLearnedWord(wordObj);
+          state.combo++;
+          state.score += 500 + state.combo * 50;
+
+          if (state.quiz.type === 'GREEN') {
+            state.player.hp = Math.min(state.player.maxHp, state.player.hp + 55);
+            cleansePlayerDot();
+            addFloatingText(state.player.x, state.player.y - 34, '💚 +55 SHIELD 修復！', '#34d399', 16);
+            closeQuizPanel();
+            updateHUD();
+          } else {
+            if (!state.goldExamPool.some(w => w.en === wordObj.en)) {
+              state.goldExamPool.push(wordObj);
+            }
+            closeQuizPanel();
+            triggerOrbitalRailgunStrike();
+            updateHUD();
+          }
+        } else {
+          target.eliminated = true;
+          spawnExplosion(target.x, target.y, '#f43f5e', 14);
+          playTone(180, 'sawtooth', 0.2, 0.16, 110);
+          state.combo = 0;
+          addFloatingText(target.x, target.y, '❌ 再試一次！', '#fb7185', 14);
+          speakWord(wordObj.en);
+          updateHUD();
+        }
+      } else if (state.quiz.type === 'BOSS_EXAM') {
+        const expectedChar = wordObj.en[state.quiz.typedIndex];
+        if (target.label === expectedChar) {
+          target.eliminated = true;
+          state.quiz.typedIndex++;
+          spawnExplosion(target.x, target.y, '#fbbf24', 16);
+          playTone(580 + state.quiz.typedIndex * 70, 'triangle', 0.12, 0.15);
+          renderBossLetterSlots();
+
+          if (state.quiz.typedIndex >= wordObj.en.length) {
+            recordLearnedWord(wordObj);
+            state.bossTestedWords.add(wordObj.en);
+            state.goldExamPool = state.goldExamPool.filter(w => w.en !== wordObj.en);
+            state.combo += 2;
+            state.score += 1200;
+            state.bossExamCooldown = 14.0;
+            closeQuizPanel();
+            triggerOrbitalRailgunStrike(true);
+            updateHUD();
+          }
+        } else {
+          handleBossExamFailure();
+        }
+      }
+    }
+
+    function handleBossExamFailure() {
+      const failedWord = state.quiz.wordObj;
+      playTone(150, 'sawtooth', 0.4, 0.22, 80);
+      state.screenShake = 0.45;
+      state.flashColor = '#f43f5e';
+      state.flashAlpha = 0.45;
+      state.combo = 0;
+
+      state.bosses.forEach(b => {
+        if (b.hp > 0) {
+          b.hp = b.maxHp;
+          addFloatingText(b.x, b.y, '👑 首領生命全回復！', '#fb7185', 16);
+        }
+      });
+
+      state.bossExamCooldown = 14.0;
+      state.pendingRetryWord = failedWord;
+      closeQuizPanel();
+      updateHUD();
+
+      if (failedWord) {
+        state.capsules = [];
+        spawnWordCapsule('GOLD', failedWord);
+        showBanner('EXAM FAILED • 拼寫錯誤', `首領回滿血！快吃【${failedWord.en}】複習膠囊`);
+      }
+    }
+
+    // =========================================================================
+    // 10. 五道金色軌道炮毀滅轟炸
+    // =========================================================================
+    function triggerOrbitalRailgunStrike(isBossCrit = false) {
+      state.screenShake = 0.55;
+      state.flashColor = '#fde047';
+      state.flashAlpha = 0.48;
+      playTone(220, 'sawtooth', 0.55, 0.24, 55);
+      playTone(880, 'sine', 0.45, 0.2, 220);
+
+      const lanes = [0.14, 0.32, 0.50, 0.68, 0.86];
+      lanes.forEach((ratio, idx) => {
+        state.railguns.push({
+          x: W * ratio,
+          width: isBossCrit ? 42 : 34,
+          life: 0.9,
+          maxLife: 0.9,
+          delay: idx * 0.04
+        });
+      });
+
+      state.enemyBullets = [];
+      state.enemies.forEach(e => {
+        spawnExplosion(e.x, e.y, '#fbbf24', 18);
+        state.score += 180;
+      });
+      state.enemies = [];
+
+      state.bosses.forEach(b => {
+        if (b.hp > 0) {
+          const pctBurst = isBossCrit ? 0.32 : 0.24;
+          const dmg = Math.max(isBossCrit ? 1400 : 1050, Math.round(b.maxHp * pctBurst));
+          b.hp = Math.max(0, b.hp - dmg);
+          b.hitFlash = 0.45;
+          spawnExplosion(b.x, b.y, '#fde047', 34, 1.35);
+          addFloatingText(b.x, b.y - 24, `⚡ 金色軌道炮重創 -${dmg}！`, '#fef08a', 18);
+        }
+      });
+
+      state.player.hp = Math.min(state.player.maxHp, state.player.hp + 15);
+      cleansePlayerDot();
+      updateHUD();
+      checkBossDefeated();
+    }
+
+    function checkBossDefeated() {
+      if (!state.bossSpawned || state.mode === 'BOSS_DYING') return;
+      const alive = state.bosses.some(b => b.hp > 0);
+      if (!alive && state.bosses.length > 0) {
+        state.mode = 'BOSS_DYING';
+        state.bossDyingTimer = 2.3;
+        state.enemyBullets = [];
+        state.enemies = [];
+        state.player.dotType = null;
+        state.player.dotTimer = 0;
+        updateHUD();
+        playTone(160, 'sawtooth', 0.6, 0.25, 45);
+      }
+    }
+
+    // =========================================================================
+    // 11. 2.3 秒連環爆破演出 ＋ 嚴格階梯式神鳥進化二選一
+    // =========================================================================
+    function openBirdEvolutionModal() {
+      if (state.stageIndex >= STAGE_CONFIGS.length - 1) {
+        triggerGameOver(true);
+        return;
+      }
+
+      state.mode = 'EVOLUTION';
+      const nextStageNum = state.stageIndex + 2;
+      let targetTier = 2;
+      if (nextStageNum >= 8) targetTier = 5;
+      else if (nextStageNum >= 6) targetTier = 4;
+      else if (nextStageNum >= 4) targetTier = 3;
+      else targetTier = 2;
+
+      let candidates = BIRD_EVOLUTIONS.filter(b => b.tier === targetTier && b.id !== state.bird.id);
+      if (candidates.length === 0) {
+        candidates = BIRD_EVOLUTIONS.filter(b => b.tier === targetTier);
+      }
+      const choices = candidates.slice(0, 2);
+
+      const container = document.getElementById('evo-cards-container');
+      container.innerHTML = '';
+
+      choices.forEach(choice => {
+        const card = document.createElement('button');
+        card.className = 'flex flex-col items-center text-center p-3 rounded-2xl bg-slate-900/90 border-2 border-sky-400/50 hover:border-amber-400 hover:bg-slate-800/95 active:scale-95 transition';
+
+        const previewCanvas = document.createElement('canvas');
+        previewCanvas.width = 140;
+        previewCanvas.height = 110;
+        previewCanvas.className = 'w-28 h-22 object-contain mb-1.5';
+        const pctx = previewCanvas.getContext('2d');
+        pctx.translate(70, 58);
+        pctx.scale(0.45, 0.45);
+        const wingImg = getBirdWingSprite(choice);
+        const bodyImg = getBirdBodySprite(choice);
+        pctx.drawImage(wingImg, -wingImg.width / 2, -wingImg.height * 0.45);
+        pctx.drawImage(bodyImg, -bodyImg.width / 2, -bodyImg.height * 0.52);
+
+        const infoDiv = document.createElement('div');
+        infoDiv.innerHTML = `
+          <span class="px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-500/20 text-amber-300 border border-amber-400/40">${choice.tierLabel}神鳥</span>
+          <div class="text-sm font-black text-white mt-1">${choice.name}</div>
+          <div class="text-[11px] font-bold text-sky-300 mt-0.5">${choice.weaponName}</div>
+          <p class="text-[10px] text-slate-300 mt-1 leading-snug">${choice.desc}</p>
+        `;
+
+        card.appendChild(previewCanvas);
+        card.appendChild(infoDiv);
+        card.onclick = () => {
+          state.bird = choice;
+          state.player.maxHp = 160 + (choice.tier - 1) * 20;
+          state.player.hp = state.player.maxHp;
+          state.player.dotType = null;
+          state.player.dotTimer = 0;
+          document.getElementById('evolution-modal').classList.add('hidden');
+          state.mode = 'PLAYING';
+          playTone(660, 'triangle', 0.25, 0.2, 990);
+          startStage(state.stageIndex + 1);
+        };
+        container.appendChild(card);
+      });
+
+      document.getElementById('evolution-modal').classList.remove('hidden');
+    }
+
+    function triggerGameOver(isVictory) {
+      state.mode = 'GAMEOVER';
+      closeQuizPanel();
+      document.getElementById('evolution-modal').classList.add('hidden');
+
+      const badge = document.getElementById('go-badge');
+      const title = document.getElementById('go-title');
+      const sub = document.getElementById('go-subtitle');
+
+      if (isVictory) {
+        badge.className = 'inline-block px-3 py-1 rounded-full bg-amber-500/25 border border-amber-400/60 text-amber-300 text-xs font-extrabold mb-2';
+        badge.textContent = 'ALL 10 STAGES CLEARED';
+        title.textContent = '🏆 榮耀登頂 • 星際單字王！';
+        sub.textContent = '你已成功駕馭神鳥機甲擊潰全部十大奇幻巨獸首領！';
+      } else {
+        badge.className = 'inline-block px-3 py-1 rounded-full bg-rose-500/20 border border-rose-400/50 text-rose-300 text-xs font-extrabold mb-2';
+        badge.textContent = 'SHIELD DEPLETED';
+        title.textContent = '戰機護盾耗盡';
+        sub.textContent = '善用綠色修復膠囊淨化中毒與燃燒，並用金色軌道炮轟殺首領！';
+      }
+
+      document.getElementById('go-score').textContent = Math.floor(state.score).toLocaleString();
+      document.getElementById('go-words').textContent = `${state.learnedWords.length} 字`;
+      document.getElementById('gameover-modal').classList.remove('hidden');
+    }
+
+    // =========================================================================
+    // 12. 遊戲主邏輯更新（Update Loop）
+    // =========================================================================
+    function update(dt) {
+      state.time += dt;
+
+      if (state.screenShake > 0) state.screenShake = Math.max(0, state.screenShake - dt);
+      if (state.flashAlpha > 0) state.flashAlpha = Math.max(0, state.flashAlpha - dt * 1.4);
+
+      state.stars.forEach(s => {
+        s.y += s.speed * dt;
+        if (s.y > H) { s.y = -4; s.x = Math.random() * W; }
+      });
+      state.asteroids.forEach(a => {
+        a.y += a.speed * dt;
+        a.rot += a.rotSpeed * dt;
+        if (a.y > H + 30) { a.y = -30; a.x = Math.random() * W; }
+      });
+
+      for (let i = state.particles.length - 1; i >= 0; i--) {
+        const p = state.particles[i];
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.life -= dt;
+        if (p.life <= 0) state.particles.splice(i, 1);
+      }
+      for (let i = state.shockwaves.length - 1; i >= 0; i--) {
+        const sw = state.shockwaves[i];
+        sw.r += sw.speed * dt;
+        sw.life -= dt;
+        if (sw.life <= 0) state.shockwaves.splice(i, 1);
+      }
+      for (let i = state.floatingTexts.length - 1; i >= 0; i--) {
+        const ft = state.floatingTexts[i];
+        ft.y -= 28 * dt;
+        ft.life -= dt;
+        if (ft.life <= 0) state.floatingTexts.splice(i, 1);
+      }
+      for (let i = state.railguns.length - 1; i >= 0; i--) {
+        const rg = state.railguns[i];
+        if (rg.delay > 0) rg.delay -= dt;
+        else rg.life -= dt;
+        if (rg.life <= 0) state.railguns.splice(i, 1);
+      }
+
+      if (state.mode === 'START' || state.mode === 'EVOLUTION' || state.mode === 'GAMEOVER' || state.mode === 'PAUSED') return;
+
+      if (state.mode === 'QUIZ') {
+        state.quiz.timer -= dt;
+        document.getElementById('quiz-timer').textContent = `${Math.max(0, state.quiz.timer).toFixed(1)}s`;
+
+        for (let i = state.missiles.length - 1; i >= 0; i--) {
+          const m = state.missiles[i];
+          const dx = m.target.x - m.x;
+          const dy = m.target.y - m.y;
+          const dist = Math.hypot(dx, dy);
+          m.trail.push({ x: m.x, y: m.y });
+          if (m.trail.length > 8) m.trail.shift();
+          if (dist < 22) {
+            state.missiles.splice(i, 1);
+            onMissileHitTarget(m.target);
+          } else {
+            m.x += (dx / dist) * m.speed * dt;
+            m.y += (dy / dist) * m.speed * dt;
+          }
+        }
+
+        if (state.quiz.timer <= 0) {
+          if (state.quiz.type === 'BOSS_EXAM') {
+            handleBossExamFailure();
+          } else {
+            closeQuizPanel();
+          }
+        }
+        return;
+      }
+
+      if (state.mode === 'BOSS_DYING') {
+        state.bossDyingTimer -= dt;
+        state.screenShake = 0.35;
+        if (Math.random() < 0.45) {
+          const b = state.bosses[Math.floor(Math.random() * state.bosses.length)];
+          if (b) {
+            const ox = (Math.random() - 0.5) * 140;
+            const oy = (Math.random() - 0.5) * 110;
+            spawnExplosion(b.x + ox, b.y + oy, Math.random() < 0.5 ? '#fb923c' : '#fde047', 22, 1.3);
+            state.shockwaves.push({ x: b.x + ox, y: b.y + oy, r: 10, speed: 240, life: 0.45, color: '#fde047' });
+            playTone(110 + Math.random() * 80, 'sawtooth', 0.16, 0.16, 50);
+          }
+        }
+        if (state.bossDyingTimer <= 0) {
+          state.bosses.forEach(b => {
+            spawnExplosion(b.x, b.y, '#ffffff', 45, 1.6);
+            state.score += 2000;
+          });
+          state.flashColor = '#ffffff';
+          state.flashAlpha = 0.65;
+          state.bosses = [];
+          updateHUD();
+          openBirdEvolutionModal();
+        }
+        return;
+      }
+
+      const prevX = state.player.x;
+      state.player.x += (state.player.targetX - state.player.x) * Math.min(1, dt * 16);
+      state.player.y += (state.player.targetY - state.player.y) * Math.min(1, dt * 16);
+      const vxFrame = (state.player.x - prevX) / Math.max(0.001, dt);
+      const targetBank = Math.max(-0.34, Math.min(0.34, vxFrame * 0.00075));
+      state.player.bankAngle += (targetBank - state.player.bankAngle) * Math.min(1, dt * 12);
+
+      if (state.player.invuln > 0) state.player.invuln = Math.max(0, state.player.invuln - dt);
+
+      if (state.player.dotType && state.player.dotTimer > 0) {
+        state.player.dotTimer -= dt;
+        state.player.dotTickAccum += dt;
+        if (Math.random() < 0.45) {
+          state.particles.push({
+            x: state.player.x + (Math.random() - 0.5) * 34,
+            y: state.player.y + (Math.random() - 0.5) * 26,
+            vx: (Math.random() - 0.5) * 28,
+            vy: -35 - Math.random() * 30,
+            r: Math.random() * 3.5 + 2,
+            color: state.player.dotType === 'poison' ? '#a3e635' : '#fb923c',
+            life: 0.45,
+            maxLife: 0.45
+          });
+        }
+        if (state.player.dotTickAccum >= 0.8) {
+          state.player.dotTickAccum = 0;
+          const dotDmg = 6;
+          state.player.hp = Math.max(0, state.player.hp - dotDmg);
+          addFloatingText(
+            state.player.x,
+            state.player.y - 30,
+            state.player.dotType === 'poison' ? `🧪 -${dotDmg} 劇毒` : `🔥 -${dotDmg} 燃燒`,
+            state.player.dotType === 'poison' ? '#bef264' : '#fdba74',
+            13
+          );
+          if (state.player.hp <= 0) {
+            updateHUD();
+            triggerGameOver(false);
+            return;
+          }
+        }
+        if (state.player.dotTimer <= 0) {
+          state.player.dotType = null;
+          state.player.dotTimer = 0;
+        }
+        updateHUD();
+      }
+
+      state.player.shootTimer -= dt;
+      const fireInterval = Math.max(0.11, 0.19 - state.bird.tier * 0.015);
+      if (state.player.shootTimer <= 0) {
+        state.player.shootTimer = fireInterval;
+        firePlayerWeapons();
+      }
+
+      state.stageElapsed += dt;
+      if (!state.bossSpawned) {
+        state.waveTimer -= dt;
+        if (state.wavesSpawned < state.maxWavesBeforeBoss) {
+          if (state.waveTimer <= 0) {
+            spawnEnemyWave();
+            state.waveTimer = 4.6;
+          }
+        } else if (state.enemies.length === 0 && state.stageElapsed >= state.minStageTimeBeforeBoss) {
+          spawnStageBosses();
+        } else if (state.enemies.length === 0 && state.waveTimer <= 0) {
+          spawnEnemyWave();
+          state.waveTimer = 4.5;
+        }
+      }
+
+      state.capsuleTimer -= dt;
+      if (state.capsuleTimer <= 0 && state.capsules.length === 0) {
+        spawnWordCapsule();
+        state.capsuleTimer = state.bossSpawned ? 6.5 : 3.6;
+      }
+
+      if (state.bossSpawned && state.bosses.some(b => b.hp > 0)) {
+        state.bossExamCooldown -= dt;
+        if (state.bossExamCooldown <= 0) {
+          startBossSpellingExam();
+          return;
+        }
+      }
+
+      for (let i = state.bullets.length - 1; i >= 0; i--) {
+        const b = state.bullets[i];
+        b.x += b.vx * dt;
+        b.y += b.vy * dt;
+        if (b.y < -30 || b.x < -20 || b.x > W + 20) {
+          state.bullets.splice(i, 1);
+          continue;
+        }
+
+        let hit = false;
+        for (let j = state.enemies.length - 1; j >= 0; j--) {
+          const e = state.enemies[j];
+          if (Math.hypot(b.x - e.x, b.y - e.y) < 34) {
+            e.hp -= b.dmg;
+            e.hitFlash = 0.08;
+            hit = true;
+            if (e.hp <= 0) {
+              spawnExplosion(e.x, e.y, '#38bdf8', 16);
+              playTone(240, 'triangle', 0.12, 0.12, 90);
+              state.score += 150;
+              state.enemies.splice(j, 1);
+              updateHUD();
+            }
+            break;
+          }
+        }
+        if (hit) {
+          state.bullets.splice(i, 1);
+          continue;
+        }
+
+        for (let k = 0; k < state.bosses.length; k++) {
+          const boss = state.bosses[k];
+          if (boss.hp > 0 && Math.hypot(b.x - boss.x, b.y - boss.y) < 76) {
+            const bossDmg = Math.max(1, Math.round(b.dmg * 0.10));
+            boss.hp = Math.max(0, boss.hp - bossDmg);
+            boss.hitFlash = 0.06;
+            state.bullets.splice(i, 1);
+            if (Math.random() < 0.25) {
+              state.particles.push({ x: b.x, y: b.y, vx: (Math.random() - 0.5) * 80, vy: 60, r: 2.5, color: '#fde047', life: 0.2, maxLife: 0.2 });
+            }
+            updateHUD();
+            checkBossDefeated();
+            break;
+          }
+        }
+      }
+
+      for (let i = state.enemies.length - 1; i >= 0; i--) {
+        const e = state.enemies[i];
+        e.phase += dt * 2.2;
+        e.y += e.vy * dt;
+        e.x = e.baseX + Math.sin(e.phase) * 28;
+        if (e.hitFlash > 0) e.hitFlash -= dt;
+
+        e.shootTimer -= dt;
+        if (e.shootTimer <= 0 && e.y > 40 && e.y < H * 0.65) {
+          e.shootTimer = Math.max(1.4, 2.3 - state.stageIndex * 0.08);
+          const ang = Math.atan2(state.player.y - e.y, state.player.x - e.x);
+          const spd = 175 + state.stageIndex * 7;
+          const bColor = e.hazard === 'poison' ? '#a3e635' : (e.hazard === 'burn' ? '#fb923c' : '#f43f5e');
+          state.enemyBullets.push({
+            x: e.x, y: e.y + 20,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd,
+            r: e.hazard ? 6.5 : 5.5,
+            dmg: 14,
+            hazard: e.hazard,
+            color: bColor
+          });
+        }
+
+        if (Math.hypot(e.x - state.player.x, e.y - state.player.y) < 38) {
+          damagePlayer(18, e.hazard);
+          spawnExplosion(e.x, e.y, '#fb7185', 14);
+          state.enemies.splice(i, 1);
+          continue;
+        }
+
+        if (e.y > H + 50) state.enemies.splice(i, 1);
+      }
+
+      state.bosses.forEach((b, idx) => {
+        if (b.hp <= 0) return;
+        b.phase += dt * 1.8;
+        if (b.hitFlash > 0) b.hitFlash -= dt;
+        if (b.attackAnim > 0) b.attackAnim -= dt;
+
+        if (b.y < b.targetY) {
+          b.y += 95 * dt;
+        } else {
+          b.x += b.vx * dt;
+          if (b.x < 85) { b.x = 85; b.vx = Math.abs(b.vx); }
+          if (b.x > W - 85) { b.x = W - 85; b.vx = -Math.abs(b.vx); }
+          b.y = b.targetY + Math.sin(b.phase) * 14;
+        }
+
+        b.shootTimer -= dt;
+        if (b.shootTimer <= 0 && b.y >= b.targetY - 10) {
+          b.shootTimer = Math.max(1.25, 2.0 - state.stageIndex * 0.06);
+          b.attackAnim = 0.55;
+          const fanCount = b.tier >= 4 ? 5 : 3;
+          const baseAng = Math.atan2(state.player.y - b.y, state.player.x - b.x);
+          const spd = 185 + state.stageIndex * 8;
+          const bossHazard = (b.type === 'abyss_octopus' || b.type === 'goblin_warlord') ? 'poison' : 'burn';
+
+          for (let f = 0; f < fanCount; f++) {
+            const offset = (f - (fanCount - 1) / 2) * 0.24;
+            const isHazardOrb = f === Math.floor(fanCount / 2);
+            state.enemyBullets.push({
+              x: b.x, y: b.y + 38,
+              vx: Math.cos(baseAng + offset) * spd,
+              vy: Math.sin(baseAng + offset) * spd,
+              r: isHazardOrb ? 8 : 7,
+              dmg: 18,
+              hazard: isHazardOrb ? bossHazard : null,
+              color: isHazardOrb ? (bossHazard === 'poison' ? '#a3e635' : '#fb923c') : (idx === 0 ? '#f43f5e' : '#c084fc')
+            });
+          }
+        }
+
+        b.summonTimer -= dt;
+        if (b.summonTimer <= 0 && state.enemies.length < 4) {
+          b.summonTimer = 7.0;
+          for (let s of [-1, 1]) {
+            const haz = s === -1 ? 'poison' : 'burn';
+            state.enemies.push({
+              type: s === -1 ? 'void_pod' : 'heavy_turret',
+              hazard: haz,
+              x: Math.max(45, Math.min(W - 45, b.x + s * 75)),
+              y: b.y + 20,
+              baseX: Math.max(45, Math.min(W - 45, b.x + s * 75)),
+              phase: 0,
+              vy: 62,
+              hp: 55 + state.stageIndex * 14,
+              maxHp: 55 + state.stageIndex * 14,
+              shootTimer: 1.3,
+              hitFlash: 0
+            });
+          }
+        }
+      });
+
+      for (let i = state.enemyBullets.length - 1; i >= 0; i--) {
+        const eb = state.enemyBullets[i];
+        eb.x += eb.vx * dt;
+        eb.y += eb.vy * dt;
+        if (eb.y > H + 20 || eb.y < -20 || eb.x < -20 || eb.x > W + 20) {
+          state.enemyBullets.splice(i, 1);
+          continue;
+        }
+        if (Math.hypot(eb.x - state.player.x, eb.y - state.player.y) < eb.r + 12) {
+          damagePlayer(eb.dmg, eb.hazard);
+          state.enemyBullets.splice(i, 1);
+        }
+      }
+
+      for (let i = state.capsules.length - 1; i >= 0; i--) {
+        const cap = state.capsules[i];
+        cap.pulse += dt * 4;
+        cap.y += cap.vy * dt;
+        if (Math.hypot(cap.x - state.player.x, cap.y - state.player.y) < 48) {
+          const picked = cap;
+          state.capsules.splice(i, 1);
+          openChoiceQuiz(picked.type, picked.wordObj);
+          return;
+        }
+        if (cap.y > H + 60) state.capsules.splice(i, 1);
+      }
+    }
+
+    function firePlayerWeapons() {
+      const px = state.player.x;
+      const py = state.player.y - 26;
+      const tier = state.bird.tier;
+      const baseDmg = 18 + tier * 6;
+
+      state.bullets.push({ x: px - 10, y: py, vx: 0, vy: -760, dmg: baseDmg, color: state.bird.primary });
+      state.bullets.push({ x: px + 10, y: py, vx: 0, vy: -760, dmg: baseDmg, color: state.bird.primary });
+
+      if (tier >= 2) {
+        state.bullets.push({ x: px - 22, y: py + 8, vx: -85, vy: -740, dmg: baseDmg * 0.85, color: state.bird.secondary });
+        state.bullets.push({ x: px + 22, y: py + 8, vx: 85, vy: -740, dmg: baseDmg * 0.85, color: state.bird.secondary });
+      }
+      if (tier >= 3) {
+        for (let s of [-1, 1]) {
+          const dx = px + s * 54;
+          const dy = state.player.y + 12;
+          state.bullets.push({ x: dx, y: dy - 12, vx: s * 35, vy: -750, dmg: baseDmg * 0.8, color: '#38bdf8' });
+        }
+      }
+      if (tier >= 5) {
+        state.bullets.push({ x: px - 34, y: py + 12, vx: -165, vy: -720, dmg: baseDmg * 0.8, color: '#fde047' });
+        state.bullets.push({ x: px + 34, y: py + 12, vx: 165, vy: -720, dmg: baseDmg * 0.8, color: '#fde047' });
+      }
+    }
+
+    function damagePlayer(amount, hazard = null) {
+      if (state.player.invuln > 0) return;
+      state.player.hp = Math.max(0, state.player.hp - amount);
+      state.player.invuln = 0.65;
+      state.screenShake = 0.25;
+      state.flashColor = '#f43f5e';
+      state.flashAlpha = 0.28;
+      state.combo = 0;
+      playTone(150, 'sawtooth', 0.18, 0.18, 70);
+      addFloatingText(state.player.x, state.player.y - 24, `-${amount} SHIELD`, '#fb7185', 15);
+
+      if (hazard && state.player.hp > 0) {
+        applyPlayerDot(hazard);
+      }
+
+      updateHUD();
+      if (state.player.hp <= 0) {
+        triggerGameOver(false);
+      }
+    }
+
+    // =========================================================================
+    // 13. 2.5D 分層渲染引擎（商業級光影、能量電弧與動態材質層）
+    // =========================================================================
+    function render() {
+      ctx.save();
+      if (state.screenShake > 0) {
+        const mag = state.screenShake * 16;
+        ctx.translate((Math.random() - 0.5) * mag, (Math.random() - 0.5) * mag);
+      }
+
+      const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
+      bgGrad.addColorStop(0, '#020617');
+      bgGrad.addColorStop(0.42, '#081736');
+      bgGrad.addColorStop(0.78, '#0c1b3a');
+      bgGrad.addColorStop(1, '#030816');
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, W, H);
+
+      const nebPulse = 0.85 + Math.sin(state.time * 0.9) * 0.15;
+      const neb1 = ctx.createRadialGradient(W * 0.22, H * 0.32, 15, W * 0.22, H * 0.32, W * 0.72 * nebPulse);
+      neb1.addColorStop(0, 'rgba(56, 189, 248, 0.22)');
+      neb1.addColorStop(0.55, 'rgba(14, 165, 233, 0.08)');
+      neb1.addColorStop(1, 'rgba(2, 6, 23, 0)');
+      ctx.fillStyle = neb1;
+      ctx.fillRect(0, 0, W, H);
+
+      const neb2 = ctx.createRadialGradient(W * 0.82, H * 0.62, 15, W * 0.82, H * 0.62, W * 0.68);
+      neb2.addColorStop(0, 'rgba(168, 85, 247, 0.18)');
+      neb2.addColorStop(0.5, 'rgba(236, 72, 153, 0.06)');
+      neb2.addColorStop(1, 'rgba(2, 6, 23, 0)');
+      ctx.fillStyle = neb2;
+      ctx.fillRect(0, 0, W, H);
+
+      ctx.save();
+      const planetX = -W * 0.26;
+      const planetY = H * 0.36;
+      const planetR = W * 0.54;
+      const pGrad = ctx.createRadialGradient(planetX + planetR * 0.45, planetY - planetR * 0.22, 18, planetX, planetY, planetR);
+      pGrad.addColorStop(0, '#7dd3fc');
+      pGrad.addColorStop(0.45, '#2563eb');
+      pGrad.addColorStop(0.86, '#0f172a');
+      pGrad.addColorStop(0.97, 'rgba(56, 189, 248, 0.55)');
+      pGrad.addColorStop(1, 'rgba(56, 189, 248, 0)');
+      ctx.beginPath();
+      ctx.arc(planetX, planetY, planetR, 0, Math.PI * 2);
+      ctx.fillStyle = pGrad;
+      ctx.fill();
+      ctx.restore();
+
+      ctx.save();
+      ctx.translate(W * 0.92, H * 0.48);
+      ctx.strokeStyle = 'rgba(125, 211, 252, 0.28)';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 78, 23, -0.25, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(30, 41, 59, 0.55)';
+      ctx.fillRect(-10, -68, 20, 136);
+      ctx.fillStyle = Math.sin(state.time * 4) > 0 ? '#38bdf8' : '#fbbf24';
+      ctx.beginPath();
+      ctx.arc(0, -68, 2.5, 0, Math.PI * 2);
+      ctx.arc(0, 68, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      state.stars.forEach(s => {
+        ctx.globalAlpha = s.alpha * (0.75 + Math.sin(state.time * 4 + s.x) * 0.25);
+        ctx.fillStyle = s.hue;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx.fill();
+      });
+      ctx.globalAlpha = 1;
+
+      state.asteroids.forEach(a => {
+        ctx.save();
+        ctx.translate(a.x, a.y);
+        ctx.rotate(a.rot);
+        const rockGrad = ctx.createRadialGradient(-a.r * 0.3, -a.r * 0.3, 2, 0, 0, a.r);
+        rockGrad.addColorStop(0, '#64748b');
+        rockGrad.addColorStop(1, '#1e293b');
+        ctx.fillStyle = rockGrad;
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        for (let i = 0; i < 7; i++) {
+          const ang = (i * Math.PI * 2) / 7;
+          const rad = a.r * (0.82 + (i % 2) * 0.22);
+          if (i === 0) ctx.moveTo(Math.cos(ang) * rad, Math.sin(ang) * rad);
+          else ctx.lineTo(Math.cos(ang) * rad, Math.sin(ang) * rad);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      });
+
+      state.enemies.forEach(e => {
+        ctx.save();
+        ctx.translate(e.x, e.y + Math.sin(state.time * 5 + e.phase) * 3);
+        if (e.hazard) {
+          ctx.beginPath();
+          ctx.arc(0, 0, 36 + Math.sin(state.time * 8) * 2, 0, Math.PI * 2);
+          ctx.strokeStyle = e.hazard === 'poison' ? 'rgba(163, 230, 53, 0.65)' : 'rgba(251, 146, 60, 0.65)';
+          ctx.lineWidth = 2.2;
+          ctx.setLineDash([8, 5]);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+        const sprite = getEnemySprite(e.type);
+        ctx.drawImage(sprite, -sprite.width / 2, -sprite.height / 2);
+
+        const eyePulse = 0.78 + Math.sin(state.time * 12 + e.phase) * 0.22;
+        ctx.fillStyle = e.hazard === 'poison' ? '#bef264' : (e.hazard === 'burn' ? '#fdba74' : '#fde047');
+        ctx.shadowColor = ctx.fillStyle;
+        ctx.shadowBlur = 8;
+        ctx.globalAlpha = eyePulse;
+        ctx.beginPath();
+        ctx.arc(0, 4, 6.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+        ctx.globalAlpha = 1;
+
+        if (e.hitFlash > 0) {
+          ctx.fillStyle = 'rgba(255,255,255,0.52)';
+          ctx.beginPath();
+          ctx.arc(0, 0, 28, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      });
+
+      state.bosses.forEach((b, idx) => {
+        if (b.hp <= 0 && state.mode !== 'BOSS_DYING') return;
+        ctx.save();
+        const isEnraged = b.hp > 0 && b.hp <= b.maxHp * 0.5;
+        const dyingShake = state.mode === 'BOSS_DYING' ? (Math.random() - 0.5) * 14 : (isEnraged ? (Math.random() - 0.5) * 2.5 : 0);
+        ctx.translate(b.x + dyingShake, b.y + dyingShake);
+
+        const aura = ctx.createRadialGradient(0, 0, 22, 0, 0, isEnraged ? 148 : 132);
+        aura.addColorStop(0, isEnraged ? 'rgba(244, 63, 94, 0.45)' : 'rgba(168, 85, 247, 0.38)');
+        aura.addColorStop(0.6, isEnraged ? 'rgba(234, 88, 12, 0.16)' : 'rgba(56, 189, 248, 0.12)');
+        aura.addColorStop(1, 'rgba(168, 85, 247, 0)');
+        ctx.fillStyle = aura;
+        ctx.beginPath();
+        ctx.arc(0, 0, isEnraged ? 148 : 132, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.save();
+        ctx.rotate(state.time * (isEnraged ? 1.4 : 0.7));
+        ctx.strokeStyle = isEnraged ? 'rgba(251, 113, 133, 0.45)' : 'rgba(250, 204, 21, 0.32)';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([14, 8]);
+        ctx.beginPath();
+        ctx.arc(0, -6, 102, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+
+        const tentacleCount = b.type === 'abyss_octopus' ? 6 : 4;
+        for (let t = 0; t < tentacleCount; t++) {
+          const side = t % 2 === 0 ? -1 : 1;
+          const slot = Math.floor(t / 2);
+          const baseX = side * (36 + slot * 24);
+          const wave = Math.sin(state.time * (isEnraged ? 6.0 : 4.2) + t * 1.1) * 19;
+          ctx.save();
+          ctx.strokeStyle = b.type === 'goblin_warlord' ? '#16a34a' : (isEnraged ? '#be123c' : '#9333ea');
+          ctx.lineWidth = 14 - slot * 2;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(baseX, 16);
+          ctx.quadraticCurveTo(baseX + side * 26 + wave, 52, baseX + side * 12 - wave * 0.8, 88);
+          ctx.stroke();
+
+          ctx.fillStyle = isEnraged ? '#fef08a' : '#fde047';
+          ctx.beginPath();
+          ctx.arc(baseX + side * 16 + wave * 0.5, 48, 3.2, 0, Math.PI * 2);
+          ctx.arc(baseX + side * 12 - wave * 0.8, 86, 3.8, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        const bossBody = getBossBodySprite(b);
+        ctx.drawImage(bossBody, -bossBody.width / 2, -bossBody.height * 0.54);
+
+        if (isEnraged) {
+          ctx.strokeStyle = '#fef08a';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          for (let a = 0; a < 3; a++) {
+            const sx = (Math.random() - 0.5) * 90;
+            const sy = (Math.random() - 0.5) * 70;
+            ctx.moveTo(sx, sy);
+            ctx.lineTo(sx + (Math.random() - 0.5) * 32, sy + (Math.random() - 0.5) * 32);
+          }
+          ctx.stroke();
+        }
+
+        const lookAng = Math.atan2(state.player.y - b.y, state.player.x - b.x);
+        const pupilX = Math.cos(lookAng) * 3.5;
+        const pupilY = Math.sin(lookAng) * 2.5;
+        const eyePositions = b.type === 'cyclops_rock'
+          ? [[0, -14, 15]]
+          : [[-24, -18, 9.5], [24, -18, 9.5], [0, -32, 10.5]];
+
+        eyePositions.forEach(([ex, ey, er]) => {
+          ctx.fillStyle = (b.attackAnim > 0 || isEnraged) ? '#ef4444' : '#facc15';
+          ctx.shadowColor = ctx.fillStyle;
+          ctx.shadowBlur = 10;
+          ctx.beginPath();
+          ctx.arc(ex, ey, er, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.shadowBlur = 0;
+          ctx.lineWidth = 1.6;
+          ctx.strokeStyle = '#ffffff';
+          ctx.stroke();
+
+          ctx.fillStyle = '#090d16';
+          ctx.beginPath();
+          ctx.ellipse(ex + pupilX, ey + pupilY, er * 0.3, er * 0.72, 0, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        const mouthOpen = b.attackAnim > 0 ? 19 : 11 + Math.sin(state.time * 5) * 3;
+        ctx.fillStyle = '#450a0a';
+        ctx.beginPath();
+        ctx.ellipse(0, 14, 27, mouthOpen, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.lineWidth = 2.2;
+        ctx.strokeStyle = '#fb7185';
+        ctx.stroke();
+
+        ctx.fillStyle = '#ffffff';
+        for (let tx = -16; tx <= 16; tx += 8) {
+          ctx.beginPath();
+          ctx.moveTo(tx - 3, 14 - mouthOpen * 0.85);
+          ctx.lineTo(tx, 14 - mouthOpen * 0.25);
+          ctx.lineTo(tx + 3, 14 - mouthOpen * 0.85);
+          ctx.fill();
+        }
+
+        if (b.hitFlash > 0) {
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+          ctx.beginPath();
+          ctx.arc(0, -10, 82, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      });
+
+      if (state.bird.centerBeam && state.mode === 'PLAYING') {
+        const bx = state.player.x;
+        const by = state.player.y - 34;
+        const beamGrad = ctx.createLinearGradient(bx - 16, 0, bx + 16, 0);
+        beamGrad.addColorStop(0, 'rgba(56, 189, 248, 0)');
+        beamGrad.addColorStop(0.3, 'rgba(56, 189, 248, 0.55)');
+        beamGrad.addColorStop(0.5, 'rgba(255, 255, 255, 0.95)');
+        beamGrad.addColorStop(0.7, 'rgba(56, 189, 248, 0.55)');
+        beamGrad.addColorStop(1, 'rgba(56, 189, 248, 0)');
+        ctx.fillStyle = beamGrad;
+        ctx.fillRect(bx - 16, 0, 32, by);
+      }
+
+      state.bullets.forEach(b => {
+        ctx.save();
+        ctx.translate(b.x, b.y);
+        const grad = ctx.createLinearGradient(0, -14, 0, 14);
+        grad.addColorStop(0, '#ffffff');
+        grad.addColorStop(0.5, b.color);
+        grad.addColorStop(1, 'rgba(56, 189, 248, 0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.roundRect(-3.5, -14, 7, 26, 3.5);
+        ctx.fill();
+        ctx.restore();
+      });
+
+      state.enemyBullets.forEach(eb => {
+        ctx.save();
+        ctx.translate(eb.x, eb.y);
+        if (eb.hazard) {
+          ctx.fillStyle = eb.hazard === 'poison' ? 'rgba(163, 230, 53, 0.35)' : 'rgba(251, 146, 60, 0.35)';
+          ctx.beginPath();
+          ctx.arc(0, 0, eb.r + 5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.fillStyle = eb.color;
+        ctx.beginPath();
+        ctx.arc(0, 0, eb.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(-1.5, -1.5, eb.r * 0.42, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      });
+
+      state.capsules.forEach(cap => {
+        ctx.save();
+        ctx.translate(cap.x, cap.y);
+        const isGreen = cap.type === 'GREEN';
+        const cw = 136;
+        const ch = 64;
+
+        ctx.shadowColor = isGreen ? '#10b981' : '#f59e0b';
+        ctx.shadowBlur = 18;
+        const cardGrad = ctx.createLinearGradient(0, -ch / 2, 0, ch / 2);
+        if (isGreen) {
+          cardGrad.addColorStop(0, 'rgba(6, 78, 59, 0.94)');
+          cardGrad.addColorStop(1, 'rgba(2, 44, 34, 0.96)');
+        } else {
+          cardGrad.addColorStop(0, 'rgba(120, 53, 15, 0.94)');
+          cardGrad.addColorStop(1, 'rgba(69, 26, 3, 0.96)');
+        }
+        ctx.fillStyle = cardGrad;
+        ctx.beginPath();
+        ctx.roundRect(-cw / 2, -ch / 2, cw, ch, 14);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+
+        ctx.lineWidth = 2.2;
+        ctx.strokeStyle = isGreen ? '#34d399' : '#fbbf24';
+        ctx.stroke();
+
+        ctx.textAlign = 'center';
+        ctx.font = '800 10px "Noto Sans TC", sans-serif';
+        ctx.fillStyle = isGreen ? '#6ee7b7' : '#fde047';
+        ctx.fillText(isGreen ? '💚 +55護盾＆淨化' : '💛 軌道炮單字核心', 0, -16);
+
+        ctx.font = '800 16px "Plus Jakarta Sans", sans-serif';
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText(cap.wordObj.en, 0, 4);
+
+        ctx.font = '700 12px "Noto Sans TC", sans-serif';
+        ctx.fillStyle = isGreen ? '#a7f3d0' : '#fcd34d';
+        ctx.fillText(cap.wordObj.zh, 0, 22);
+        ctx.restore();
+      });
+
+      drawPlayerBird25D();
+
+      state.railguns.forEach(rg => {
+        if (rg.delay > 0) return;
+        const alpha = Math.max(0, rg.life / rg.maxLife);
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        const grad = ctx.createLinearGradient(rg.x - rg.width, 0, rg.x + rg.width, 0);
+        grad.addColorStop(0, 'rgba(245, 158, 11, 0)');
+        grad.addColorStop(0.25, 'rgba(251, 191, 36, 0.75)');
+        grad.addColorStop(0.5, 'rgba(255, 255, 255, 1)');
+        grad.addColorStop(0.75, 'rgba(251, 191, 36, 0.75)');
+        grad.addColorStop(1, 'rgba(245, 158, 11, 0)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(rg.x - rg.width, 0, rg.width * 2, H);
+        ctx.restore();
+      });
+
+      if (state.mode === 'QUIZ') {
+        drawQuizTargets();
+      }
+
+      state.missiles.forEach(m => {
+        ctx.save();
+        m.trail.forEach((pt, idx) => {
+          ctx.fillStyle = `rgba(253, 224, 71, ${(idx + 1) / m.trail.length * 0.6})`;
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, 4, 0, Math.PI * 2);
+          ctx.fill();
+        });
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(m.x, m.y, 6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      });
+
+      state.shockwaves.forEach(sw => {
+        ctx.save();
+        ctx.strokeStyle = sw.color;
+        ctx.globalAlpha = Math.max(0, sw.life * 2);
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(sw.x, sw.y, sw.r, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      });
+
+      state.particles.forEach(p => {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      });
+
+      state.floatingTexts.forEach(ft => {
+        ctx.save();
+        ctx.globalAlpha = Math.min(1, ft.life * 1.4);
+        ctx.font = `900 ${ft.size}px "Noto Sans TC", sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.lineWidth = 3.5;
+        ctx.strokeStyle = 'rgba(2, 6, 23, 0.9)';
+        ctx.strokeText(ft.text, ft.x, ft.y);
+        ctx.fillStyle = ft.color;
+        ctx.fillText(ft.text, ft.x, ft.y);
+        ctx.restore();
+      });
+
+      if (state.flashAlpha > 0) {
+        ctx.fillStyle = state.flashColor;
+        ctx.globalAlpha = state.flashAlpha;
+        ctx.fillRect(0, 0, W, H);
+        ctx.globalAlpha = 1;
+      }
+
+      ctx.restore();
+    }
+
+    function drawPlayerBird25D() {
+      const p = state.player;
+      const bird = state.bird;
+      ctx.save();
+      ctx.translate(p.x, p.y);
+
+      if (p.invuln > 0 && Math.floor(p.invuln * 18) % 2 === 0) {
+        ctx.globalAlpha = 0.55;
+      }
+
+      if (p.dotType) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(0, 0, 44 + Math.sin(state.time * 12) * 3, 0, Math.PI * 2);
+        ctx.strokeStyle = p.dotType === 'poison' ? 'rgba(163, 230, 53, 0.8)' : 'rgba(251, 146, 60, 0.85)';
+        ctx.lineWidth = 2.5;
+        ctx.setLineDash([6, 4]);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      if (bird.rings >= 1) {
+        ctx.save();
+        ctx.rotate(state.time * 1.1);
+        ctx.strokeStyle = 'rgba(125, 211, 252, 0.55)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(0, 4, 52, 0, Math.PI * 2);
+        ctx.stroke();
+        for (let i = 0; i < 6; i++) {
+          const a = (i * Math.PI) / 3;
+          ctx.fillStyle = '#fde047';
+          ctx.beginPath();
+          ctx.arc(Math.cos(a) * 52, 4 + Math.sin(a) * 52, 3, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+      if (bird.rings >= 2) {
+        ctx.save();
+        ctx.rotate(-state.time * 1.5);
+        ctx.strokeStyle = 'rgba(251, 191, 36, 0.6)';
+        ctx.lineWidth = 1.8;
+        ctx.setLineDash([10, 6]);
+        ctx.beginPath();
+        ctx.arc(0, 4, 66, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      const bankScaleX = 1 - Math.abs(p.bankAngle) * 0.45;
+      ctx.scale(bankScaleX, 1);
+      ctx.rotate(p.bankAngle * 0.35);
+
+      const flap = 1 + Math.sin(state.time * 7) * 0.04;
+      const wingImg = getBirdWingSprite(bird);
+      ctx.save();
+      ctx.scale(flap * 0.62, 0.62);
+      ctx.drawImage(wingImg, -wingImg.width / 2, -wingImg.height * 0.45);
+      ctx.restore();
+
+      const flameLen = 24 + Math.sin(state.time * 24) * 5 + bird.tier * 3;
+      const offsets = bird.tier >= 3 ? [-16, 0, 16] : [-10, 10];
+      offsets.forEach(ox => {
+        const fGrad = ctx.createLinearGradient(ox, 24, ox, 24 + flameLen);
+        fGrad.addColorStop(0, '#ffffff');
+        fGrad.addColorStop(0.45, '#38bdf8');
+        fGrad.addColorStop(1, 'rgba(56, 189, 248, 0)');
+        ctx.fillStyle = fGrad;
+        ctx.beginPath();
+        ctx.moveTo(ox - 4.5, 24);
+        ctx.lineTo(ox, 24 + flameLen);
+        ctx.lineTo(ox + 4.5, 24);
+        ctx.closePath();
+        ctx.fill();
+      });
+
+      const bodyImg = getBirdBodySprite(bird);
+      ctx.save();
+      ctx.scale(0.62, 0.62);
+      ctx.drawImage(bodyImg, -bodyImg.width / 2, -bodyImg.height * 0.52);
+      ctx.restore();
+
+      if (bird.drones >= 2) {
+        const hoverY = 14 + Math.sin(state.time * 6) * 4;
+        for (let s of [-1, 1]) {
+          ctx.save();
+          ctx.translate(s * 54, hoverY);
+          ctx.fillStyle = bird.primary;
+          ctx.strokeStyle = '#fde047';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(0, -12);
+          ctx.lineTo(10, 6);
+          ctx.lineTo(0, 2);
+          ctx.lineTo(-10, 6);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      ctx.restore();
+    }
+
+    function drawQuizTargets() {
+      const isGreen = state.quiz.type === 'GREEN';
+      state.quiz.targets.forEach(t => {
+        if (t.eliminated) return;
+        ctx.save();
+        ctx.translate(t.x, t.y);
+
+        if (t.isWordCard) {
+          const glow = isGreen ? '#34d399' : '#fbbf24';
+          ctx.shadowColor = glow;
+          ctx.shadowBlur = 16;
+          const grad = ctx.createLinearGradient(0, -t.h / 2, 0, t.h / 2);
+          if (isGreen) {
+            grad.addColorStop(0, 'rgba(6, 95, 70, 0.96)');
+            grad.addColorStop(1, 'rgba(4, 47, 46, 0.98)');
+          } else {
+            grad.addColorStop(0, 'rgba(146, 64, 14, 0.96)');
+            grad.addColorStop(1, 'rgba(69, 26, 3, 0.98)');
+          }
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.roundRect(-t.w / 2, -t.h / 2, t.w, t.h, 14);
+          ctx.fill();
+          ctx.shadowBlur = 0;
+
+          ctx.lineWidth = 2.5;
+          ctx.strokeStyle = glow;
+          ctx.stroke();
+
+          ctx.fillStyle = '#ffffff';
+          ctx.font = '800 18px "Plus Jakarta Sans", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(t.label, 0, 1);
+        } else {
+          ctx.strokeStyle = 'rgba(251, 191, 36, 0.65)';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, t.r + 8, t.r * 0.42, -0.25, 0, Math.PI * 2);
+          ctx.stroke();
+
+          const orbGrad = ctx.createRadialGradient(-6, -6, 3, 0, 0, t.r);
+          orbGrad.addColorStop(0, '#fef9c3');
+          orbGrad.addColorStop(0.45, '#f59e0b');
+          orbGrad.addColorStop(1, '#78350f');
+          ctx.shadowColor = '#fbbf24';
+          ctx.shadowBlur = 16;
+          ctx.fillStyle = orbGrad;
+          ctx.beginPath();
+          ctx.arc(0, 0, t.r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.shadowBlur = 0;
+
+          ctx.lineWidth = 2;
+          ctx.strokeStyle = '#fef08a';
+          ctx.stroke();
+
+          ctx.fillStyle = '#ffffff';
+          ctx.font = `900 ${Math.round(t.r * 0.85)}px "Plus Jakarta Sans", sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.lineWidth = 3;
+          ctx.strokeStyle = 'rgba(69, 26, 3, 0.85)';
+          ctx.strokeText(t.label, 0, 1);
+          ctx.fillText(t.label, 0, 1);
+        }
+        ctx.restore();
+      });
+    }
+
+    // =========================================================================
+    // 14. 自訂單字題庫管理中心互動邏輯（支援暫停恢復與本地記憶）
+    // =========================================================================
+    function pauseForOverlay() {
+      if (state.mode === 'PLAYING' || state.mode === 'QUIZ') {
+        state.pausedPrevMode = state.mode;
+        state.mode = 'PAUSED';
+      }
+    }
+
+    function resumeFromOverlay() {
+      if (state.mode === 'PAUSED') {
+        state.mode = state.pausedPrevMode || 'PLAYING';
+      }
+    }
+
+    function openDeckModal() {
+      pauseForOverlay();
+      document.getElementById('deck-modal').classList.remove('hidden');
+      document.getElementById('deck-feedback-msg').classList.add('hidden');
+      renderDeckWordList();
+    }
+
+    function closeDeckModal() {
+      document.getElementById('deck-modal').classList.add('hidden');
+      resumeFromOverlay();
+    }
+
+    function showDeckFeedback(msg, isError = false) {
+      const el = document.getElementById('deck-feedback-msg');
+      el.textContent = msg;
+      el.className = isError
+        ? 'text-xs font-extrabold text-rose-300 bg-rose-950/80 border border-rose-500/40 rounded-lg px-2.5 py-1.5'
+        : 'text-xs font-extrabold text-emerald-300 bg-emerald-950/80 border border-emerald-500/40 rounded-lg px-2.5 py-1.5';
+      el.classList.remove('hidden');
+    }
+
+    function switchDeckTab(tabName) {
+      const tabs = ['presets', 'import', 'manage'];
+      tabs.forEach(t => {
+        const btn = document.getElementById(`tab-deck-${t}`);
+        const pane = document.getElementById(`pane-deck-${t}`);
+        if (t === tabName) {
+          btn.className = 'py-1.5 rounded-lg text-xs font-extrabold bg-sky-500/30 text-sky-100 border border-sky-400/50 transition';
+          pane.classList.remove('hidden');
+        } else {
+          btn.className = 'py-1.5 rounded-lg text-xs font-extrabold text-slate-400 hover:text-white transition';
+          pane.classList.add('hidden');
+        }
+      });
+      if (tabName === 'manage') renderDeckWordList();
+    }
+
+    function parseBulkTextToWords(text) {
+      const lines = text.split(/\r?\n/);
+      const results = [];
+      lines.forEach(line => {
+        const trimmed = line.trim();
+        if (!trimmed) return;
+        let parts = trimmed.split(/[,，\t|]+/).map(s => s.trim()).filter(Boolean);
+        if (parts.length === 1) {
+          const spaceMatch = trimmed.match(/^([a-zA-Z\-']+)\s+(.+)$/);
+          if (spaceMatch) {
+            parts = [spaceMatch[1], 'n.', spaceMatch[2]];
+          }
+        }
+        if (parts.length >= 2) {
+          const rawEn = parts[0];
+          const clean = rawEn.replace(/[^a-zA-Z]/g, '').toUpperCase();
+          if (clean.length >= 2) {
+            const pos = parts.length >= 3 ? parts[1] : 'n.';
+            const zh = parts.length >= 3 ? parts.slice(2).join(' ') : parts[1];
+            results.push({ en: clean, displayEn: rawEn, pos, zh });
+          }
+        }
+      });
+      return results;
+    }
+
+    function renderDeckWordList() {
+      const container = document.getElementById('deck-word-list');
+      if (!container) return;
+      const previewSlice = ALL_WORDS.slice(0, 120);
+      container.innerHTML = previewSlice.map(w => `
+        <div class="flex items-center justify-between p-2 rounded-xl bg-slate-900/90 border border-slate-700/80 text-xs">
+          <div class="flex items-center gap-2 min-w-0 truncate">
+            <span class="px-1.5 py-0.5 rounded text-[10px] font-black ${w.en.length <= 5 ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 text-amber-300'}">${w.en.length <= 5 ? '綠補血' : '金軌道炮'}</span>
+            <span class="font-black text-white">${w.en}</span>
+            <span class="text-sky-300">(${w.pos})</span>
+            <span class="text-slate-300 truncate">${w.zh}</span>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button onclick="speakWord('${w.en}')" class="px-2 py-1 rounded-lg bg-sky-500/20 text-sky-200 font-bold">🔊</button>
+            <button onclick="deleteWordFromDeck('${w.en}')" class="px-2 py-1 rounded-lg bg-rose-500/20 text-rose-300 font-bold">刪除</button>
+          </div>
+        </div>
+      `).join('') + (ALL_WORDS.length > 120 ? `<div class="text-center text-[11px] text-slate-400 py-2">僅顯示前 120 筆（目前共 ${ALL_WORDS.length} 字）</div>` : '');
+    }
+
+    window.deleteWordFromDeck = function (enCode) {
+      if (ALL_WORDS.length <= 3) return;
+      const next = ALL_WORDS.filter(w => w.en !== enCode);
+      applyWordList(next, currentDeckName, true);
+      renderDeckWordList();
+    };
+
+    document.getElementById('btn-open-deck-start').addEventListener('click', openDeckModal);
+    document.getElementById('btn-open-deck-bottom').addEventListener('click', openDeckModal);
+    document.getElementById('btn-open-deck-hud').addEventListener('click', openDeckModal);
+    document.getElementById('btn-close-deck').addEventListener('click', closeDeckModal);
+
+    document.getElementById('tab-deck-presets').addEventListener('click', () => switchDeckTab('presets'));
+    document.getElementById('tab-deck-import').addEventListener('click', () => switchDeckTab('import'));
+    document.getElementById('tab-deck-manage').addEventListener('click', () => switchDeckTab('manage'));
+
+    document.querySelectorAll('.btn-apply-preset').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const key = btn.getAttribute('data-preset');
+        const preset = PRESET_DECKS[key];
+        if (preset) {
+          const parsed = parseRawPairs(preset.list);
+          applyWordList(parsed, preset.name, true);
+          playTone(660, 'sine', 0.15, 0.15, 880);
+          closeDeckModal();
+        }
+      });
+    });
+
+    document.getElementById('btn-deck-append').addEventListener('click', () => {
+      const text = document.getElementById('deck-bulk-textarea').value;
+      const parsed = parseBulkTextToWords(text);
+      if (parsed.length === 0) {
+        showDeckFeedback('⚠️ 未偵測到有效單字，請確認格式如：budget, n., 預算', true);
+        return;
+      }
+      const map = new Map(ALL_WORDS.map(w => [w.en, w]));
+      parsed.forEach(w => map.set(w.en, w));
+      applyWordList(Array.from(map.values()), '自訂合併題庫', true);
+      showDeckFeedback(`✅ 成功追加 ${parsed.length} 個單字！目前題庫共 ${ALL_WORDS.length} 字。`);
+    });
+
+    document.getElementById('btn-deck-replace').addEventListener('click', () => {
+      const text = document.getElementById('deck-bulk-textarea').value;
+      const parsed = parseBulkTextToWords(text);
+      if (parsed.length < 3) {
+        showDeckFeedback('⚠️ 覆蓋新題庫至少需要輸入 3 個有效單字！', true);
+        return;
+      }
+      applyWordList(parsed, '專屬自訂題庫', true);
+      showDeckFeedback(`✅ 已啟用專屬新題庫（共 ${ALL_WORDS.length} 字）！`);
+    });
+
+    document.getElementById('btn-deck-export').addEventListener('click', () => {
+      const lines = ALL_WORDS.map(w => `${w.en.toLowerCase()}, ${w.pos}, ${w.zh}`);
+      const box = document.getElementById('deck-bulk-textarea');
+      box.value = lines.join('\n');
+      box.select();
+      try { document.execCommand('copy'); } catch (e) {}
+      showDeckFeedback(`📤 已匯出 ${ALL_WORDS.length} 個單字至上方文字框並複製！`);
+    });
+
+    document.getElementById('btn-add-single-word').addEventListener('click', () => {
+      const enRaw = document.getElementById('input-new-en').value;
+      const posRaw = document.getElementById('input-new-pos').value || 'n.';
+      const zhRaw = document.getElementById('input-new-zh').value;
+      const clean = enRaw.replace(/[^a-zA-Z]/g, '').toUpperCase();
+      if (clean.length < 2 || !zhRaw.trim()) return;
+      const map = new Map(ALL_WORDS.map(w => [w.en, w]));
+      map.set(clean, { en: clean, displayEn: enRaw.trim(), pos: posRaw.trim(), zh: zhRaw.trim() });
+      applyWordList(Array.from(map.values()), currentDeckName, true);
+      document.getElementById('input-new-en').value = '';
+      document.getElementById('input-new-zh').value = '';
+      renderDeckWordList();
+      speakWord(clean);
+    });
+
+    // =========================================================================
+    // 15. 觸控／滑鼠／點擊事件綁定
+    // =========================================================================
+    function getCanvasCoords(clientX, clientY) {
+      const rect = canvas.getBoundingClientRect();
+      return {
+        x: clientX - rect.left,
+        y: clientY - rect.top
+      };
+    }
+
+    function handlePointerDown(clientX, clientY) {
+      unlockAudio();
+      const { x, y } = getCanvasCoords(clientX, clientY);
+
+      if (state.mode === 'QUIZ') {
+        for (let i = state.quiz.targets.length - 1; i >= 0; i--) {
+          const t = state.quiz.targets[i];
+          if (t.eliminated || t.targeted) continue;
+          if (t.isWordCard) {
+            if (Math.abs(x - t.x) <= t.w / 2 + 8 && Math.abs(y - t.y) <= t.h / 2 + 8) {
+              fireHomingMissileAtTarget(t);
+              return;
+            }
+          } else {
+            if (Math.hypot(x - t.x, y - t.y) <= t.r + 12) {
+              fireHomingMissileAtTarget(t);
+              return;
+            }
+          }
+        }
+        return;
+      }
+
+      if (state.mode === 'PLAYING') {
+        state.player.targetX = Math.max(32, Math.min(W - 32, x));
+        state.player.targetY = Math.max(150, Math.min(H - 42, y - 24));
+      }
+    }
+
+    function handlePointerMove(clientX, clientY) {
+      if (state.mode !== 'PLAYING') return;
+      const { x, y } = getCanvasCoords(clientX, clientY);
+      state.player.targetX = Math.max(32, Math.min(W - 32, x));
+      state.player.targetY = Math.max(150, Math.min(H - 42, y - 24));
+    }
+
+    let isMouseDown = false;
+    canvas.addEventListener('mousedown', e => {
+      isMouseDown = true;
+      handlePointerDown(e.clientX, e.clientY);
+    });
+    window.addEventListener('mousemove', e => {
+      if (isMouseDown) handlePointerMove(e.clientX, e.clientY);
+    });
+    window.addEventListener('mouseup', () => { isMouseDown = false; });
+
+    canvas.addEventListener('touchstart', e => {
+      if (e.touches.length > 0) {
+        handlePointerDown(e.touches[0].clientX, e.touches[0].clientY);
+      }
+    }, { passive: true });
+    canvas.addEventListener('touchmove', e => {
+      if (e.touches.length > 0) {
+        handlePointerMove(e.touches[0].clientX, e.touches[0].clientY);
+      }
+    }, { passive: true });
+
+    document.getElementById('btn-start-game').addEventListener('click', () => {
+      unlockAudio();
+      document.getElementById('start-overlay').classList.add('hidden');
+      resetNewGame();
+    });
+
+    document.getElementById('btn-restart').addEventListener('click', () => {
+      unlockAudio();
+      document.getElementById('gameover-modal').classList.add('hidden');
+      resetNewGame();
+    });
+
+    document.getElementById('btn-mute').addEventListener('click', () => {
+      state.muted = !state.muted;
+      document.getElementById('mute-icon').textContent = state.muted ? '🔇' : '🔊';
+    });
+
+    document.getElementById('btn-quiz-speak').addEventListener('click', () => {
+      if (state.quiz.wordObj) speakWord(state.quiz.wordObj.en);
+    });
+
+    document.getElementById('btn-close-quiz').addEventListener('click', () => {
+      if (state.quiz.type === 'BOSS_EXAM') {
+        handleBossExamFailure();
+      } else {
+        closeQuizPanel();
+      }
+    });
+
+    function openVocabModal() {
+      pauseForOverlay();
+      const container = document.getElementById('vocab-list-container');
+      if (state.learnedWords.length === 0) {
+        container.innerHTML = `<div class="text-center text-xs text-slate-400 py-8">目前尚未捕獲單字，快去撞擊空中的綠色或金色單字膠囊吧！</div>`;
+      } else {
+        container.innerHTML = state.learnedWords.map(w => `
+          <button onclick="speakWord('${w.en}')" class="w-full flex items-center justify-between p-3 rounded-2xl bg-slate-900/90 border border-slate-700/80 hover:border-sky-400 active:scale-98 transition text-left">
+            <div>
+              <div class="text-base font-black text-white">${w.en} <span class="text-xs font-bold text-sky-300">(${w.pos})</span></div>
+              <div class="text-xs font-bold text-amber-300 mt-0.5">${w.zh}</div>
+            </div>
+            <span class="px-3 py-1.5 rounded-xl bg-sky-500/20 border border-sky-400/50 text-sky-200 text-xs font-extrabold">🔊 發音</span>
+          </button>
+        `).join('');
+      }
+      document.getElementById('vocab-modal').classList.remove('hidden');
+    }
+
+    document.getElementById('btn-vocab-book').addEventListener('click', openVocabModal);
+    document.getElementById('btn-go-vocab').addEventListener('click', openVocabModal);
+    document.getElementById('btn-close-vocab').addEventListener('click', () => {
+      document.getElementById('vocab-modal').classList.add('hidden');
+      resumeFromOverlay();
+    });
+
+    function resetNewGame() {
+      state.score = 0;
+      state.combo = 0;
+      state.bird = BIRD_EVOLUTIONS[0];
+      state.player.maxHp = 160;
+      state.player.hp = 160;
+      state.player.x = W / 2;
+      state.player.y = H - 110;
+      state.player.targetX = W / 2;
+      state.player.targetY = H - 110;
+      state.player.invuln = 1.0;
+      state.player.dotType = null;
+      state.player.dotTimer = 0;
+      state.learnedWords = [];
+      state.goldExamPool = [];
+      state.bossTestedWords.clear();
+      state.pendingRetryWord = null;
+      state.bullets = [];
+      state.enemyBullets = [];
+      state.enemies = [];
+      state.bosses = [];
+      state.capsules = [];
+      state.missiles = [];
+      state.railguns = [];
+      state.particles = [];
+      state.mode = 'PLAYING';
+      startStage(0);
+    }
+
+    // =========================================================================
+    // 16. 主動畫迴圈與題庫初始化啟動
+    // =========================================================================
+    let lastTimestamp = 0;
+    function gameLoop(timestamp) {
+      if (!lastTimestamp) lastTimestamp = timestamp;
+      const dt = Math.min(0.05, (timestamp - lastTimestamp) / 1000);
+      lastTimestamp = timestamp;
+
+      update(dt);
+      render();
+      requestAnimationFrame(gameLoop);
+    }
+
+    window.onload = function () {
+      loadSavedDeckFromStorage();
+      resizeCanvas();
+      initSpaceEnvironment();
+      state.player.x = W / 2;
+      state.player.y = H - 110;
+      state.player.targetX = W / 2;
+      state.player.targetY = H - 110;
+      updateHUD();
+      requestAnimationFrame(gameLoop);
+    };
+  </script>
+</body>
+</html>
